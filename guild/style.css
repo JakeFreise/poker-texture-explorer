@@ -282,3 +282,108 @@ footer{flex-direction:column}
  .bar nav>*{font-size:.77rem}
  #totals .reset{display:none}
 }
+
+/* Shared roster and per-player shopping */
+:root{--mint:#82e3bf;--line:#28384d}
+[hidden],#brackets:empty,#overview:empty,#loadout:empty,#buffs:empty,#recovery:empty,#timing:empty{display:none!important}
+#sync,.syncBadge,.raidLink,.overviewTop,.pName,.pickInfo,.recoverTitle,.loadHead,.coverageBar,.coverageBar>div,.slotRow b,.fillRow,.optionList button,.coverageDetail{display:flex;align-items:center;gap:9px}
+#sync,.overviewTop,.pickInfo,.recoverTitle,.loadHead,.coverageBar,.fillRow,.optionList button,.coverageDetail{justify-content:space-between}
+.titlebar{margin-bottom:5px}
+#sync{font-size:.86rem;margin:0 0 14px;color:var(--mut);flex-wrap:wrap}
+.syncBadge{color:var(--mint);padding-block:4px}.syncBadge i{background:currentColor;border-radius:50%;width:7px;height:7px}
+.syncBadge.wait,#syncError p{color:var(--gold)}
+.syncBadge svg{opacity:.65}
+.raidLink,.overviewTop button,.pickInfo button,#syncError button,.loadHead button,.coverageBar button,.recoverTitle a{color:var(--ice);font-weight:600;font-size:.87rem}
+#syncError p,#instructions p,.pickInfo,.orderGuide{font-size:.92rem;margin-bottom:13px}
+#instructions p,.orderGuide,.muted,.pickInfo,.recNote,.recoverTitle small,#loadout p{color:var(--mut)}
+#overview,#loadout,.peopleTable,#buffs{border:1px solid var(--hair);border-radius:11px;background:var(--panel);overflow:hidden}
+#overview,#loadout{padding:15px 19px;margin-bottom:16px;background:linear-gradient(114deg,#17273b,#111a26 75%)}
+.overviewTop{border-bottom:1px solid #314054;padding-bottom:12px;margin-bottom:12px}
+.overviewTop b{font-size:1.06rem}.overviewTop .muted{margin-left:6px;font-size:.92rem}
+.raidStats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.raidStats small,.matrixTier{display:block;color:var(--mut);font-size:.82rem;font-weight:500}
+.raidStats b{display:block;font-size:1.48rem;line-height:1.32}
+.raidStats>div:first-child b,.pCost,.loadHead b{color:var(--gold)}
+.raidStats button b{color:var(--ice)}
+#overview p{margin-top:8px;font-size:.9rem}
+.pRow{display:grid;grid-template-columns:1.25fr 1.2fr .65fr 1.52fr .77fr .77fr;align-items:center;gap:8px;width:100%;font-size:.89rem;padding:11px 15px;border-bottom:1px solid var(--hair)}
+button.pRow:last-child{border:none}
+.pHead,.slotGroup{background:#101722;font-size:.72rem;letter-spacing:.08em;text-transform:uppercase;color:#a8b9cf;font-weight:700}
+.pName b{font-size:.99rem}.pName .emblem{width:30px;height:30px}.pName svg{width:17px}
+.pRow:hover:not(.pHead),.slotRow:hover,.coverageDetail:hover{background:#1a293c}
+.pTier,#members .group,.matrixTier{color:var(--tier,var(--mut))}
+.pRec,.pBoss{color:#becbdd}
+.pRow>span:nth-last-child(-n+2){text-align:right}
+.pRow .pTier,.pRow .pRec{font-size:.86rem}
+.matrixTier{text-transform:none;letter-spacing:0;font-size:.75rem;text-align:center;margin:3px auto 0}
+.pickInfo{font-size:.9rem}.pickInfo b,.recoverTitle b{color:var(--ink)}
+.pickInfo button{white-space:nowrap;font-weight:400}
+#members button{gap:8px}
+#loadout{margin:15px 0 0;padding-block:13px}
+.loadHead{font-size:.96rem;flex-wrap:wrap}
+.coverageBar{margin-top:10px;font-size:.95rem;flex-wrap:wrap}
+.coverage{color:var(--gold)}.coverage.full{color:var(--mint)}
+.coverageBar .fill{padding:5px 10px;border-radius:6px;border:1px solid #3c6380;background:#193448;color:#bae6ff}
+#loadout p{font-size:.88rem;margin-top:6px}
+#loadout .accent{color:var(--gold)}
+#recovery,#timing{margin:17px 0}
+.recoverTitle{margin-bottom:8px;flex-wrap:wrap}
+.recNote{font-size:.86rem;line-height:1.5;margin-top:6px}
+.recoverChoices,.potionLine{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.recoverChoices button{display:flex;align-items:center;gap:7px;border:1px solid #34465c;border-radius:7px;padding:10px;font-size:.89rem;font-weight:600;background:var(--panel)}
+.recoverChoices button:hover{border-color:var(--ice)}
+.recoverChoices small,.optionList small,.slotRow small{display:block;font-size:.8rem;font-weight:400;color:var(--mut);margin-top:3px}
+.recoverChoices button[aria-pressed=true],.optionList button[aria-pressed=true]{border-color:#5bba9b;color:var(--mint);background:#12312f}
+.potionLine{display:flex;gap:1px;border-radius:8px;overflow:hidden;background:var(--hair)}
+.potionLine span{flex:1;padding:9px 12px;background:#142339;font-size:.91rem;font-weight:600}
+.potionLine b{color:var(--ice);padding-right:8px;white-space:nowrap}
+#buffs>.recoverTitle{margin:14px 17px 0}
+#buffs>.recNote{margin:5px 17px 13px}
+.slotGroup{padding:8px 17px;color:var(--ice);border-block:1px solid var(--hair)}
+.slotRow{width:100%;display:grid;align-items:center;grid-template-columns:minmax(142px,.85fr) 1.7fr auto;padding:9px 17px;gap:10px;min-height:50px;border-bottom:1px solid #243348;font-size:.92rem}
+.slotRow>span:first-child{color:var(--mut)}.slotRow b{font-weight:550}.slotRow small{font-size:.75rem;margin:0;color:var(--ice)}
+.slotRow>span:last-child{color:var(--gold);white-space:nowrap;text-align:right}
+.slotRow i{color:var(--ice);font-size:1.3rem;font-style:normal;margin-left:8px}
+.slotRow .itemArt,.slotRow img{width:29px;height:29px}
+.slotRow.gap b,.slotRow small.accent{color:var(--gold)}.slotRow.gap{background:#27211a55}
+#buffs .recNote:last-child{margin-top:12px}
+.optionList button,.coverageDetail{width:100%;padding:11px;border-radius:7px;border:1px solid #34465c;background:#101925;margin:7px 0;font-size:.91rem}
+.optionList button:hover{border-color:var(--ice)}
+.optionList button>span+span{min-width:78px;text-align:right;color:var(--gold);font-weight:600}
+.coverageDetail{align-items:flex-start;flex-direction:column;gap:3px}
+.coverageDetail>span{color:var(--mut)}
+.fillRow{padding-block:9px;font-size:.87rem;color:var(--mut);border-bottom:1px solid var(--hair)}.fillRow span b{display:block;color:var(--ink)}
+@media(max-width:1120px){
+.pRow{padding-inline:9px;gap:5px}.pName .emblem{display:none}
+.recoverChoices button{font-size:.84rem;gap:4px;padding:8px}
+}
+@media(max-width:780px){
+.recoverChoices{grid-template-columns:1fr 1fr}.potionLine span{padding:7px}.potionLine b{display:block}
+.pRow{grid-template-columns:1fr 1.2fr .7fr .8fr;gap:4px;padding:11px 12px}.pRec{grid-column:1/4;grid-row:2}
+.pHead span:nth-child(4),.pHead span:nth-child(6){display:none}
+.pCost{grid-column:4;grid-row:1}.pBoss{grid-column:4;grid-row:2}.pBoss:not(:empty){font-size:.79rem}
+.pBoss:after{content:" / boss";font-size:.72rem;color:var(--mut)}
+.pRow .pRec{font-size:.81rem;color:var(--mut)}
+}
+@media(max-width:570px){
+#sync,.overviewTop .muted,.overviewTop button,.raidLink,.pickInfo,.orderGuide{font-size:.8rem}
+#sync{margin-bottom:9px}.overviewTop b{font-size:.94rem}.overviewTop .muted{display:block;margin:1px 0}
+#overview,#loadout{padding:10px 12px}.raidStats{gap:5px;grid-template-columns:1.05fr 1fr .76fr 1fr}
+.raidStats small{font-size:.73rem}.raidStats b{font-size:clamp(.95rem,4.2vw,1.15rem)}
+.pName b{font-size:.87rem}.pRow .pTier,.pRow .pFill,.pCost{font-size:.8rem}
+.pRow{padding:9px;grid-template-columns:1fr 1.15fr .59fr .98fr}
+.pHead{font-size:.66rem;letter-spacing:.04em}
+.coverageBar,.loadHead{font-size:.85rem}.coverageBar button,.loadHead button,.pickInfo button{font-size:.8rem}
+.recoverTitle{font-size:.93rem}.potionLine span{font-size:.81rem;padding:7px 5px}
+.recNote,#loadout p{font-size:.82rem}
+#buffs>.recoverTitle,#buffs>.recNote{margin-inline:11px}
+.slotRow{grid-template-columns:minmax(0,1fr) auto;gap:4px;padding:9px 11px;font-size:.85rem}
+.slotRow>span:first-child{grid-area:1/1;color:#afc1d8;font-size:.78rem}
+.slotRow>span:last-child{grid-area:1/2/3/3}
+.slotRow b{grid-area:2/1}.slotRow small{display:inline;margin-left:6px}
+.slotRow .itemArt,.slotRow img{width:22px;height:22px}.slotRow i{margin-left:2px}
+.slotGroup{padding:7px 11px}.coverageBar>div{gap:6px}
+}
+.open .categoryTag{display:block;color:#9fb4cc;font-size:.75rem;font-weight:400;margin-top:2px;letter-spacing:0;white-space:normal}
+.matrix .categoryTag{font-size:.72rem}
+@media(max-width:460px){.recoverTitle{gap:4px}.recoverTitle small{font-size:.76rem}.potionLine span{font-size:.77rem}.potionLine b{padding:0}}

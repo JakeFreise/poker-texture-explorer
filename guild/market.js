@@ -1,15 +1,17 @@
-import {marketIds,fallback} from './plan.js';
+import {alternatives,altSample} from './alternatives.js';
+import {marketIds,fallback as base} from './plan.js';
 
 export const house='us-2-113', source='https://auctionhouse.tk.gg/m/'+house;
 export const HOUR=3600000, api='https://auctionhouse.tk.gg/api/m/'+house;
-const cacheKey='chillhowl.ah.'+house+'.v2';
+const fallback={...base,prices:{...base.prices,...altSample}};
+const cacheKey='chillhowl.ah.'+house+'.v4';
 
 export function normalize(body) {
   if(body?.house?.key!==house || body.house.grp!==1 || !Number.isSafeInteger(body.t) ||
      body.t<=0 || body.t>Date.now()+300000 || !Array.isArray(body.f) ||
      !body.f.includes('ask') || !Array.isArray(body.items)) throw Error('Invalid market snapshot');
   const prices={}, depth={}, listed={}, medians={};
-  const ids=new Set(marketIds);
+  const ids=new Set([...marketIds,...alternatives.map(a=>a.id)]);
   for(const row of body.items) {
     if(!ids.has(row.id)||!Array.isArray(row.o)) continue;
     for(const [key,obj] of [['ask',prices],['depth5',depth],['listed',listed],['median',medians]]) {

@@ -4,11 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#0b1018">
-<meta name="description" content="Seven players in Barrow Deeps. Compare three consumable brackets, check US PvP Horde prices and open the shared raid clock.">
+<meta name="description" content="Seven players in Barrow Deeps. Pick a bracket, customize buff slots and sync the shared raid matrix with US PvP Horde prices.">
 <meta property="og:title" content="Chillhowl · Raid shopping list">
 <meta property="og:site_name" content="blob.ink · Guild">
 <meta property="og:type" content="website">
-<meta property="og:description" content="Seven players in Barrow Deeps. Compare three consumable brackets, check US PvP Horde prices and open the shared raid clock.">
+<meta property="og:description" content="Seven players in Barrow Deeps. Pick a bracket, customize buff slots and sync the shared raid matrix with US PvP Horde prices.">
 <meta property="og:url" content="https://blob.ink/guild/">
 <meta property="og:image" content="https://blob.ink/guild/card.jpg">
 <meta property="og:image:width" content="1200">
@@ -18,9 +18,9 @@
 <title>Chillhowl · Raid shopping list · blob.ink</title>
 <link rel="canonical" href="https://blob.ink/guild/">
 <link rel="icon" href="./logo.svg">
-<link rel="stylesheet" href="./style.css">
+<link rel="stylesheet" href="./style.css?v=slots1">
 <link rel="preload" href="./frost.webp" as="image">
-<script type="module" src="./app.js"></script>
+<script type="module" src="./app.js?v=slots1"></script>
 </head>
 <body data-player="raid">
 <a class="skip" href="#main">Skip to shopping list</a>
@@ -38,7 +38,16 @@
 <aside id="roster"></aside>
 <section id="workspace" aria-label="Consumables">
 <div class="titlebar"><h2 id="title">Shopping list</h2><div id="source" aria-live="polite"></div></div>
+<div id="sync"></div>
+<div id="syncError" role="status"></div>
+<div id="overview"></div>
+<div id="instructions"></div>
 <div id="brackets"></div>
+<div id="loadout"></div>
+<div id="timing"></div>
+<div id="recovery"></div>
+<div id="buffs"></div>
+<div id="assignments"></div>
 <div id="choices"></div>
 <div id="warning"></div>
 <div class="sheet">
