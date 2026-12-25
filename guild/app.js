@@ -345,6 +345,12 @@ function rows(){
  $('rows').innerHTML=filtered.length?markup:'<div class="emptyState">'+(hide&&items.every(done)?'Everything is checked off.':'No matching items.')+' <button data-action="all">Show all</button></div>';
 }
 function render(){
+ const build=$('buildLink');
+ if(build){
+  const url=new URL('damage.html?guild=forecast',root);
+  if(player>=0)url.searchParams.set('player',slug(player));
+  build.href=url.href;build.textContent=player>=0?'Gear, role & DPS · '+players[player].name:'Raid planner · Builds, parties, swaps & DPS';
+ }
  rollup=mixedQuote(config());
  if(player>=0){
    tier=shared[player].tier??preview;

@@ -1,5 +1,9 @@
-import {defaults,validated,people,project,maxTime,phase} from './projection.js?v=1';
-import {makeScript,validateScript,plannedActions,align} from './encounter.js?v=3';
+import {defaultRaid,checkRaid,raidActions} from './raid-cues.js?v=1';
+import {newFit,validateFit,forecast,setSim,partyOf,dutyOf} from './calibrate.js?v=1';
+import {snapshot} from './encounter.js?v=3';
+
+import {defaults,validated,people,maxTime} from './projection.js?v=1';
+import {makeScript,validateScript,align} from './encounter.js?v=3';
 const norm=n=>String(n).normalize('NFC').toLowerCase().replace(/\s+|-/g,'');
 export function seven(c=defaults(),script=makeScript()){
  return {title:'Chillhowl · Seven-player plan',c:validated(c),script:validateScript(script),members:people.map((p,slot)=>({
@@ -8,6 +12,61 @@ export function seven(c=defaults(),script=makeScript()){
 }
 export const maxPlayers=40;
 export const roleFor=m=>[m.role,m.className].filter(Boolean).join(' ')||'Unassigned';
+export const groupOf=partyOf;
+function member(x){
+ const {name,role,slot,dps,style,group,duty,tankPct,build}=x;
+ const m={name:name.trim(),role:role.trim(),slot,dps,style};
+ if(group!=null){
+  if(!Number.isInteger(group)||group<1||group>8)throw Error('Choose a party from 1 to 8.');
+  m.group=group;
+ }
+ if(duty!=null){
+  if(!['tank','ot','melee','ranged','healer'].includes(duty))throw Error('Choose a valid role.');
+  m.duty=duty;
+ }
+ if(tankPct!=null){
+  if(!Number.isFinite(tankPct)||tankPct<0||tankPct>150)throw Error('Choose 0–150% damage while tanking.');
+  m.tankPct=tankPct;
+ }
+ if(x.partySims){
+  const a=Object.entries(x.partySims);
+  if(a.some(([g,v])=>!(/^[1-8]$/).test(g)||!Number.isFinite(v)||v<0||v>20000))throw Error('Set party sim DPS between 0 and 20,000.');
+  if(a.length)m.partySims=Object.fromEntries(a);
+ }
+ if(build){
+  const {tier,kitVersion,version,gear,stale}=build;
+  if(![null,0,1,2].includes(tier)||![version,kitVersion].every(n=>Number.isInteger(n)&&n>=0)||!Array.isArray(gear)||![0,17].includes(gear.length)||!gear.every(n=>Number.isInteger(n)&&n>=0&&n<=9999999))throw Error('Invalid loadout.');
+  m.build={tier,kitVersion,version,gear:gear.slice(),stale:!!stale};
+ }
+ return m;
+}
+export function applyBuilds(plan,builds,rows){
+ const kits=snapshot(rows),raid=plan.raid,prior=defaultRaid(plan);
+ const info={applied:0,stale:0,kits:0};plan.fit??=newFit();plan.fit.enabled=true;
+ for(const [i,m] of plan.members.entries()){
+  const j=people.findIndex(x=>norm(m.name)===norm(x.name));
+  if(j<0)continue;
+  const row=rows[j],b=builds.find(x=>x.player===people[j].alias.toLowerCase());
+  const unchanged=b&&b.role===dutyOf(m)&&m.build?.version===b.version&&JSON.stringify(b.gear)===JSON.stringify(m.build.gear);
+  const stale=b?b.kitVersion!==row.version:m.build&&m.build.kitVersion!==row.version;
+  if(m.slot>=0){plan.script.kits[m.slot]=kits[j];info.kits++}
+  m.build={tier:row.tier,kitVersion:row.version,version:b?.version??m.build?.version??0,gear:b?.gear??m.build?.gear??[],stale:!!stale||(!b&&!!m.build?.stale)};
+  if(stale){setSim(plan,i,0);info.stale++;continue}
+  if(!b)continue;
+  m.duty=b.role;
+  const previous=unchanged?m.partySims:null;
+  setSim(plan,i,b.role==='healer'?0:b.sim);
+  if(previous)m.partySims=previous;
+  info.applied++;
+ }
+ if(!info.kits&&!info.applied)throw Error('None of the original seven names match this roster.');
+ // Preserve manual potion changes and only regenerate schedules still at kit defaults.
+ if(raid){
+  const next=defaultRaid(plan);
+  for(const [i,list] of raid.potions.entries())if(JSON.stringify(list)===JSON.stringify(prior.potions[i]))raid.potions[i]=next.potions[i];
+ }
+ return info;
+}
 export function checkPlan(p){
  const ok=(s,n)=>typeof s==='string'&&s.trim().length>0&&s.length<=n;
  if(!p||!ok(p.title,100)||!Array.isArray(p.members)||p.members.length<1||p.members.length>maxPlayers||
@@ -16,8 +75,11 @@ export function checkPlan(p){
  const jobs=p.members.map(x=>x.slot).filter(x=>x!==-1);
  if(new Set(jobs).size!==jobs.length)throw Error('Assign each of the seven original jobs at most once.');
  if(!Array.isArray(p.marks)||p.marks.length>5000||!p.marks.every(x=>x&&ok(x.name,160)&&Number.isInteger(x.i)&&x.i>=-1&&x.i<p.members.length&&Number.isFinite(x.t)&&x.t>=0&&x.t<=600))throw Error('Invalid planned cast. Check the player, spell name and time.');
- return {title:p.title.trim(),members:p.members.map(({name,role,slot,dps,style})=>({name:name.trim(),role:role.trim(),slot,dps,style})),
+ const safe={title:p.title.trim(),members:p.members.map(member),
    c:validated(p.c),script:validateScript(p.script),marks:p.marks.map(({i,t,name})=>({i,t,name:name.trim()})),from:ok(p.from,200)?p.from:null};
+ if(p.fit)safe.fit=validateFit(p.fit,safe.members);
+ if(p.raid)safe.raid=checkRaid(p.raid,safe);
+ return safe;
 }
 export function fromPull(pull,withCasts=false){
  const members=pull.roster.map((x,i)=>{
@@ -30,7 +92,13 @@ export function fromPull(pull,withCasts=false){
 }
 export function removeMember(p,i){
  if(p.members.length<2)throw Error('Keep at least one player.');
+ if(p.raid){
+   const remap=k=>k===i?-1:k>i?k-1:k;
+   p.raid.opener=remap(p.raid.opener);p.raid.potions.splice(i,1);
+   for(const w of p.raid.phases)w.tank=remap(w.tank);
+ }
  p.members.splice(i,1);
+ if(p.fit)p.fit=validateFit(p.fit,p.members);
  p.marks=p.marks.filter(x=>x.i!==i).map(x=>({...x,i:x.i>i?x.i-1:x.i}));
 }
 export function foundry(raw){
@@ -49,33 +117,9 @@ export function movement(pull,first){
 }
 // Keep the guild plan on a fixed time base. Never fit DPS or GO to the selected log.
 export function guildModel(p){
- const c=validated(p.c), config={...c,dps:c.dps.map(()=>0)};
- const indices=new Map();
- p.members.forEach(({slot,dps},i)=>{if(slot>=0){indices.set(slot,i);config.dps[slot]=dps}});
- const original=project(config),handoff=original.handoff;
- // With all seven original slots, preserve the exact rotation, burn gate and baseline.
- const rows=[p.members.map(()=>0)];let kill=null,execute=null,total=0;
- for(let t=0;t<maxTime;t++){
-   if(kill!=null){rows.push(rows.at(-1));continue}
-   const q=phase(t,c);
-   if(total>=.8*c.hp&&execute===null&&t>=handoff+3&&!q.out&&indices.has(3)&&[0,1,2].some(x=>indices.has(x)))execute=t;
-   const inc=p.members.map(({slot,dps,style})=>{
-     if(slot<0)return dps*(q.out?(style==='ranged'?.35:0):t<c.go?.25:1);
-     let v=dps;
-     if(c.curves[slot]){if(t<240)v*=c.curves[slot][Math.floor(t/15)]}
-     else if(slot<3)v*=(execute===null?1:1+c.exec/100)/(1+.2*c.exec/100);
-     if(q.out)return v*(slot===5?.35:0);
-     if(t<c.go)return v*[.8,.2,.2,.25,.25,.8,0][slot];
-     if(slot===1&&q.tank===1)return v*c.ot/100;
-     if(slot===3&&q.tank===3)return v*c.ret/100;
-     return v;
-   });
-   const amount=sum(inc),fraction=amount>c.hp-total?(c.hp-total)/amount:1;
-   rows.push(rows.at(-1).map((v,i)=>v+inc[i]*fraction));total+=amount*fraction;
-   if(total>=c.hp-1e-6)kill=t+fraction;
- }
- const model={rows,kill,execute,handoff};
- const marks=plannedActions(c,model,p.script).filter(x=>x.i===-1||indices.has(x.i)).map(x=>({...x,i:x.i===-1?-1:indices.get(x.i)}));
+ const model=forecast(p,!p.fit?.enabled);
+ const marks=raidActions(p,model);
+ const kill=model.kill;
  // A copied spell list is a reference for later attempts. Preserve repeated casts.
  for(const m of p.marks){
    if(m.t>(kill??maxTime))continue;
@@ -87,7 +131,7 @@ export function guildModel(p){
 import {spellKey} from './encounter.js?v=3';
 const sum=a=>a.reduce((s,x)=>s+x,0);
 export function combine(p,pull,model){
- const people=p.members.map((m,index)=>({alias:m.name,role:m.role,plan:index,actual:null}));
+ const people=p.members.map((m,index)=>({alias:m.name,role:'G'+groupOf(m,index)+' · '+m.role,plan:index,actual:null}));
  const map=[];
  for(const [j,actor] of (pull?.roster||[]).entries()){
    const exact=norm(actor.name),base=norm(actor.name.replace(/-[^-]+$/,''));

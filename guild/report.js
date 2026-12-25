@@ -88,13 +88,18 @@ export function makeTimeline({refresh,seek,focus}){
    range=[lo,hi,key];limit=90;refresh(true);
  };
  const full=()=>{range=null;limit=90;refresh(true)};
- function bounds({c,model,windowEnd,pull}){
+ const defaultWindows=(c,count)=>Array.from({length:count},(_,i)=>{
+   const at=c.first+i*51;
+   return {at,end:at+11};
+ });
+ function bounds({c,model,windowEnd,pull,windows}){
    const options=[['Full fight',0,windowEnd],['Opener',0,Math.max(20,c.go+5)]];
-   for(let i=0;i<4;i++){
-    const q=c.first+i*51;
-    options.push(['Squall '+(i+1)+' + Smash',Math.max(0,q-6),Math.min(windowEnd,q+21)]);
-   }
-   options.push(['Final handoff',Math.max(0,model.handoff-11),Math.min(windowEnd,model.handoff+48)]);
+   (windows??defaultWindows(c,4)).forEach(({at,end,lag=0},i)=>{
+    if(windows&&at>=windowEnd)return;
+    options.push(['Squall '+(i+1)+' + Smash',Math.max(0,at-6),Math.min(windowEnd,end+lag+10)]);
+   });
+   const handoff=model.handoff;
+   if(handoff>0&&handoff<windowEnd)options.push(['Final handoff',Math.max(0,handoff-11),Math.min(windowEnd,handoff+48)]);
    if(pull&&pull.duration>1)options.push(['Last 20s of pull',Math.max(0,Math.ceil(pull.duration)-20),Math.min(600,Math.ceil(pull.duration))]);
    if(range&&range[2]==='custom')options.push(['Selection',range[0],Math.min(range[1],windowEnd)]);
    let key=range?.[2]==='custom'?'Selection':range?.[2];
@@ -103,7 +108,7 @@ export function makeTimeline({refresh,seek,focus}){
    if(active===valid[0])range=null;
    $('range').replaceChildren(...valid.map(([text,l,h])=>new Option(text+' · '+pretty(l)+'–'+pretty(h),text,false,text===active[0])));
    $('range').onchange=()=>{
-     const [name,l,h]=valid.find(x=>x[0]===$('range').value);
+     const [name,l,h]=valid.find(x=>x[0]===$('range').value)??valid[0];
      if(name==='Full fight')full();else changeRange(l,h,name==='Selection'?'custom':name);
    };
    $('unzoom').disabled=!range;
@@ -122,9 +127,10 @@ export function makeTimeline({refresh,seek,focus}){
    $('goLine').hidden=!within(c.go);
    const ticks=state.ticks.map(t=>'<i class="tick" style="left:'+ratio(t)+'%"></i>').join('');
    let bands='';
-   for(let t=c.first;t<b;t+=51){
-     if(t+11<a)continue;
-     bands+='<i class="squall" style="left:'+Math.max(0,ratio(t))+'%;width:'+(Math.min(100,ratio(t+11))-Math.max(0,ratio(t)))+'%"></i>';
+   for(const {at,end} of state.windows??defaultWindows(c,Math.ceil((b-c.first)/51))){
+     if(at>=b||end<=a)continue;
+     const left=ratio(Math.max(a,at)),right=ratio(Math.min(b,end));
+     bands+='<i class="squall" style="left:'+left+'%;width:'+(right-left)+'%"></i>';
    }
    const future=pull&&pull.duration<b?'<i class="noLog" style="left:'+Math.max(0,ratio(pull.duration))+'%"></i>':'';
    mode=$('laneMode').value;filter=$('filter').value.toLowerCase().trim();marks=[];

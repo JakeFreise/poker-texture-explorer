@@ -1,0 +1,182 @@
+// Assignments use roster indices. Only the kit and original script use job slots.
+import {potionPlan,potionIds} from './slots.js?v=pull5';
+import {qtyIds,spellKey} from './encounter.js?v=3';
+const max=600;
+const slotIndex=(p,s)=>p.members.findIndex(m=>m.slot===s);
+const range=(n,lo=0,hi=max)=>Number.isInteger(n)&&n>=lo&&n<=hi;
+const isWarrior=m=>m&&(m.slot>=0&&m.slot<3||m.slot===-1&&/\bwarrior\b/i.test(m.role));
+const isPaladin=m=>m&&(m.slot===3||m.slot===-1&&/\bpaladin\b/i.test(m.role));
+export function defaultRaid(plan){
+ const opener=slotIndex(plan,0);
+ const phases=[0,1,0,3].map((slot,j)=>{
+  const at=plan.c.first+j*51;
+  return {at,end:at+11,tank:slotIndex(plan,slot),lag:0};
+ });
+ const potions=plan.members.map(({slot})=>{
+  if(slot<0)return [];
+  const remaining=plan.script.kits[slot].slice();
+  return potionPlan(slot).flatMap(([at,id])=>{
+   const index=qtyIds.indexOf(id);
+   // Beast Slaying is a pre-pull item outside the five active kit quantities.
+   if(index>=0&&remaining[index]--<=0)return [];
+   return [{at:id===13442?'burn':at,id}];
+  });
+ });
+ return {start:'',interval:51,length:11,opener,secure:3,phases,potions};
+}
+export function checkRaid(raid,plan){
+ const actor=i=>range(i,-1,plan.members.length-1);
+ if(!raid||typeof raid.start!=='string'||raid.start!==''&&!/^([01]\d|2[0-3]):[0-5]\d$/.test(raid.start))
+  throw Error('Use a local pull time in HH:MM or leave it blank.');
+ const {start,interval,length,secure,opener}=raid;
+ if(!range(interval,2)||!range(length,1,interval-1))
+  throw Error('Squall length must be positive and shorter than the repeat interval, up to 600 seconds.');
+ if(!actor(opener)||!range(secure,0,60))throw Error('Check the opening tank and allow 0–60 seconds for threat.');
+ if(!Array.isArray(raid.phases)||raid.phases.length>300)throw Error('Check the Squall list.');
+ const phases=raid.phases.map((q,j)=>{
+  if(!q||!range(q.at,1)||!range(q.end,q.at+1)||!range(q.lag,0,max-q.end)||!actor(q.tank))
+   throw Error('Check Squall '+(j+1)+'. Choose a tank or leave it open, and place Smash and the pickup after Squall within 600 seconds.');
+  const {at,end,lag,tank}=q;
+  if(end+lag>=(j+1<raid.phases.length?raid.phases[j+1]?.at:at+interval))
+   throw Error('Squall '+(j+1)+' must finish its tank pickup before the next Squall. Check the repeat interval too.');
+  return {at,end,tank,lag};
+ });
+ if(!Array.isArray(raid.potions)||raid.potions.length!==plan.members.length)throw Error('Provide one potion schedule per player.');
+ const potions=raid.potions.map((list,i)=>{
+  const who=plan.members[i].name;
+  if(!Array.isArray(list)||list.length>12)throw Error('Check the potion list for '+who+'.');
+  const uses=list.map(use=>{
+   if(!use||!potionIds.includes(use.id)||!(use.at==='burn'?use.id===13442:range(use.at,-max)))
+    throw Error('Check '+who+'’s potion and time. Only Mighty Rage can follow the burn.');
+   return {at:use.at,id:use.id};
+  }).sort((a,b)=>(a.at==='burn'?Infinity:a.at)-(b.at==='burn'?Infinity:b.at));
+  for(let j=1;j<uses.length;j++){
+   if(uses[j-1].at==='burn'||uses[j].at!=='burn'&&uses[j].at-uses[j-1].at<120)
+    throw Error(who+' needs 120 seconds between potions, including pre-pots, and can have only one burn potion.');
+  }
+  return uses;
+ });
+ return {start,interval,length,secure,opener,phases,potions};
+}
+export function raidWindows(raid){
+ const all=raid.phases.slice(),last=all.at(-1);
+ if(last&&range(raid.interval,2))for(let at=last.at+raid.interval;at<=max;at+=raid.interval)
+  all.push({at,end:at+raid.length,tank:last.tank,lag:0});
+ return all;
+}
+export function raidPhase(raid,t){
+ let tank=raid.opener,smash=0,returned=false;
+ for(const q of raidWindows(raid)){
+  if(t<q.at)break;
+  if(t<q.end)return {out:true,returned:false,tank,smash};
+  returned=t<q.end+6;
+  if(t>=q.end+q.lag)tank=q.tank;
+  smash++;
+ }
+ return {out:false,returned,tank,smash};
+}
+const potionInfo={
+ 250955:['Potion of Beast Slaying',20,false],
+ 13456:['Greater Frost Protection Potion',25,false],
+ 13444:['Major Mana Potion',45,true],
+ 13442:['Mighty Rage Potion',24,true]
+};
+export function raidActions(plan,model){
+ const {members,script,c}=plan,raid=plan.raid??defaultRaid(plan);
+ const windows=raidWindows(raid),finish=Math.min(max,model.kill??max),marks=[];
+ const burnTank=model.execute==null?-1:raidPhase(raid,model.execute).tank;
+ const add=(i,t,name,kind='open',window=8,conditional=false)=>{
+  if(t!=null&&t>=0&&t<finish&&(i===-1||members[i]))marks.push({i,t,name,kind,window,conditional,k:spellKey(name)});
+ };
+ const job=(slot,...args)=>{
+  const i=slotIndex(plan,slot);if(i>=0)add(i,...args);
+ };
+ let prev=raid.opener,lastChange=0;
+ const returns=[];
+ for(const q of windows){
+  add(-1,q.at,'Frigid Squall','boss',22);
+  add(-1,q.end,'Furious Smash','boss',22);
+  job(3,q.at,'Frost Resistance Aura','buff',12,true);
+  job(3,q.end,'Devotion Aura','buff',12,true);
+  const changed=q.tank!==prev&&q.tank>=0;
+  const pickup=q.end+(changed?q.lag:0);
+  returns.push(pickup);
+  if(changed){
+   lastChange=pickup;
+   if(isPaladin(members[q.tank])){
+    add(q.tank,q.at,'Seal of Fury','swap',14,true);
+    add(q.tank,pickup,'Judgement','swap',15);
+   }else add(q.tank,pickup,'Taunt','swap',15);
+  }
+  prev=q.tank;
+ }
+ const opener=raid.opener;
+ const clone=members[opener]?.slot===0&&script.deceit,pickup=clone?script.pickup:3;
+ for(const [i,m] of members.entries()){
+  if(!isWarrior(m))continue;
+  add(i,0,'Charge','open',4,i!==opener);
+  add(i,i===opener?2:1,'Bloodrage');
+  if(i!==opener)for(let j=0;j<(m.slot===2?3:2);j++)add(i,1+1.5*j,'Sunder Armor','open',5,true);
+ }
+ if(clone){
+  add(opener,1,'Deceit');add(opener,pickup,'Taunt','swap',8,true);
+  job(5,pickup,'Fade','open',9,true);
+ }
+ if(members[opener]?.slot===0){
+  add(opener,2,'Berserking');add(opener,pickup,'Shield Slam');add(opener,pickup+2,'Sunder Armor','open',6,true);
+ }else if(isPaladin(members[opener]))add(opener,0,'Judgement','swap',15);
+ job(5,clone?3:c.go,'Mind Blast','open',10,true);
+
+ // Never renew in a movement window or before a delayed tank pickup.
+ const handoff=lastChange?model.handoff??lastChange:0;
+ const reserve=handoff?handoff+raid.secure:model.execute;
+ const spans=[0,...returns].map((start,i)=>({
+  start:start===handoff&&handoff?start+raid.secure:start,
+  end:Math.min(windows[i]?.at??max,finish)
+ })).filter(x=>x.start<x.end);
+ for(const [i,m] of members.entries()){
+  if(m.slot>=0&&m.slot<5){
+   let [oil,flurry]=script.kits[m.slot];
+   const refresh=oil>=10,first=i===opener?2:c.go;
+   const next=t=>{
+    const span=spans.find(s=>s.end>t);
+    return span?Math.max(t,span.start):null;
+   };
+   const burn=reserve!=null?next(Math.max(first,reserve)):null;
+   const savedOil=reserve==null?0:Math.min(oil,refresh?2:1);
+   const savedFlurry=reserve==null?0:Math.min(flurry,1);
+   let oilReady=first;
+   for(const s of spans){
+    if(!oil||s.end<=first)continue;
+    const t=Math.max(oilReady,s.start,first);
+    if(t>=s.end)continue;
+    for(let j=0;j<(refresh?2:1)&&oil;j++){
+     const at=t+j*15;
+     if(at>=s.end)break;
+     if(reserve!=null&&at<reserve&&(oil<=savedOil||at+15>reserve))break;
+     add(i,at,'Oil of Immolation','buff',j?9:10,!!j);
+     oil--;oilReady=at+15;
+    }
+   }
+   let at=next(first);
+   while(flurry>savedFlurry&&at!=null&&(reserve==null||at+60<=reserve)){
+    add(i,at,'Juju Flurry','buff',17);flurry--;at=next(at+60);
+   }
+   if(flurry&&burn!=null)add(i,burn,'Juju Flurry','buff',18,true);
+  }
+  let ready=-Infinity;
+  for(const use of raid.potions[i]){
+   if(use.at==='burn'&&burnTank===i)continue;
+   const at=use.at==='burn'?(model.execute==null?null:Math.max(model.execute,ready)):use.at;
+   if(at==null||at<ready)continue;
+   const [name,window,conditional]=potionInfo[use.id];
+   add(i,at,name,'pot',window,conditional);ready=at+120;
+  }
+  if(isWarrior(m)&&model.execute!=null&&i!==burnTank)add(i,model.execute,'Execute','swap',22,true);
+ }
+ for(const x of script.extra){
+  if(x.i===-1)add(-1,x.t,x.name,'custom',15);
+  else job(x.i,x.t,x.name,'custom',15);
+ }
+ return marks.sort((a,b)=>a.t-b.t||a.i-b.i);
+}

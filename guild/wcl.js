@@ -197,6 +197,6 @@ export async function readFight(code,id,onProgress=()=>{}){
  actions.sort((x,y)=>x.t-y.t);
  for(const a of actions)if(a.i===-1&&(a.type==='cast'||a.type==='start')&&
     (a.id===1302882||/\bsquall\b/i.test(a.name))&&(!squalls.length||a.t-squalls.at(-1)>20))squalls.push(a.t);
- return {start:'WCL '+code+' · #'+f.id,duration:(f.endTime-f.startTime)/1000,kill:f.kill===true,ended:true,
+ return {start:'WCL '+code+' · #'+f.id,duration:(f.endTime-f.startTime)/1000,kill:f.kill===true,ended:true,confirmedEnd:true,
     roster,events,actions,squalls,untimed,skipped};
 }

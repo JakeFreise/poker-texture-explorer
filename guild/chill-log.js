@@ -165,6 +165,7 @@ export function createLogReader({discover=false}={}){
       if(row[12]==='DEBUFF'||target)return;
       i=index(row,5);type=code==='SPELL_AURA_APPLIED'?'gain':'loss';
     }else if(code==='UNIT_DIED'){
+      if(!target&&!playerGuid(row[5]))return;
       i=target?-1:index(row,5);type='death';name='Death';
     }else if(target&&(code==='SWING_DAMAGE'||code==='SWING_MISSED')){
       i=index(row,1);type='melee';name='Melee';
@@ -208,12 +209,12 @@ export function createLogReader({discover=false}={}){
     if(m)clock=ms;
     if(type==='ENCOUNTER_START'){
       end(lastBoss,false);
-      if(boss(row[2]))open(ms,m?.[0].trim()||'Time unknown',false);
+      if(boss(row[2]))open(ms,m?.[0].trim()||'Time unknown',!m);
       else recentInfo.clear();
       return;
     }
     if(type==='ENCOUNTER_END'){
-      if(boss(row[2]))end(ms??lastBoss,row[5]==='1');
+      if(active&&boss(row[2])){active.confirmedEnd=!!m;end(ms??lastBoss,row[5]==='1')}
       recentInfo.clear();
       return;
     }

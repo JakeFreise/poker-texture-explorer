@@ -1,0 +1,22 @@
+.raidEditor{min-width:0}
+.raidEditor h3{font-size:1.04rem;color:var(--ink);margin:18px 0 5px}
+.raidEditor fieldset{margin-bottom:0}
+.raidEditor .raidSetup{align-items:flex-end}
+.raidEditor .raidSetup label{display:grid;gap:4px;min-width:0}
+.raidEditor p,.raidEditor .group span,.raidEditor .raidSetup label,.raidEditor small,.raidPots summary span{color:var(--muted);font-size:.86rem}
+.raidEditor p{margin:4px 0 10px}
+.raidEditor .group{margin:10px 0}
+.raidEditor small{display:block;font-size:.75rem}
+.raidEditor .cueWarn{color:var(--gold)}
+.raidEditor .tablewrap{margin:0;max-width:100%}
+.raidEditor th,.raidEditor td{text-align:left;padding:6px}
+.raidEditor th[scope=row]{vertical-align:middle}
+.raidEditor td button{color:var(--low);font-size:.85rem}
+.guild .raidEditor input[type=number]{width:84px}
+.raidEditor select{max-width:230px}
+.raidPots details{border-top:1px solid var(--line);padding:9px 0}
+.raidPots summary{font-size:.95rem;overflow-wrap:anywhere}
+.raidPots summary span{font-weight:400;margin-left:5px}
+.raidPots .burnToggle{display:flex;align-items:center;gap:4px;font-size:.8rem}
+.raidPots .burnToggle input{min-height:18px;margin:0}
+@media(max-width:540px){.raidPots summary span{display:block;margin-left:1rem}.raidEditor .raidSetup label{font-size:.8rem}}

@@ -1,0 +1,40 @@
+.guild .jumpbar{display:flex;gap:8px;padding:4px 0;flex-wrap:wrap}
+.jumpbar button{font-weight:600;color:var(--ice);background:#13283b;border-color:#284863}
+.jumpbar a{margin-left:auto}
+.guild #lab p,.guild .lab p{margin:5px 0 8px;font-size:.9rem}
+.guild .lab summary{font-size:.98rem;margin-top:12px}
+.guild .lab small{display:block;color:var(--muted);font-size:.81rem;font-weight:400}
+.guild .lab .gold{color:#ffcf86}
+.guild .lab input[type=number]{width:92px}
+.guild .lab .tablewrap{margin-inline:0;overflow-x:auto}
+.guild .lab td,.guild .lab th{padding:8px 9px}
+.guild .lab td:first-child,.guild .lab th:first-child{padding-left:2px;z-index:1;background:#111d2b}
+.guild .lab td:first-child button{font-weight:650;color:var(--ice);padding:0;min-height:20px;display:block}
+.guild .lab td:first-child button:hover{text-decoration:underline}
+.guild .lab .controlBody tr td:first-child small{white-space:normal;max-width:210px}
+.guild .lab select,.guild .lab input{padding:6px 9px;min-height:37px}
+.guild .lab select{font-size:.875rem}
+.guild .lab [data-setting=group]{min-width:67px}
+.guild .lab .spark{vertical-align:middle;display:block;width:142px;height:34px;color:var(--ice)}
+.guild .lab .statsline{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:18px}
+.guild .lab .statsline>div{padding-left:12px;border-left:2px solid #49718e}
+.statsline b{font-size:1.42rem;color:#eef7ff;display:block}
+.statsline span{font-size:.85rem;color:var(--muted)}
+.guild .lab .healthchart{display:block;width:100%;min-width:590px;max-height:245px}
+.healthchart text{font:14px system-ui;fill:#c7dae9}
+.burnLabel{color:#ff97bb}
+#fitNotice:not(:empty){color:var(--gold)}
+.guild .lab .assumptions summary{font-size:.92rem;color:var(--muted)}
+.guild .lab .stages button{font-size:.89rem;color:var(--ice)}
+.guild #report .trackLabel .keys{padding-right:1px}
+.guild #builds details,.guild #raidSettings{padding-block:14px}
+@media(max-width:750px){
+ .guild .lab .statsline{grid-template-columns:1fr 1fr}
+ .guild .lab .tablewrap td:first-child{white-space:normal;min-width:118px;overflow-wrap:anywhere}
+ .guild .lab .controlBody tr td:first-child small{max-width:125px}
+ .jumpbar a{margin-left:0}
+ .guild .lab input,.guild .lab select,.guild .lab .group input{font-size:16px}
+ .guild .lab .statsline span{font-size:.82rem}
+ .jumpbar button{font-size:.86rem;padding-inline:9px}
+}
+

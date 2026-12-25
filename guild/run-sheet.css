@@ -1,0 +1,20 @@
+.runSheet .sheetTools{margin:12px 0}
+.runSheet .sheetTools select{max-width:min(100%,250px)}
+.runSheet .sheetFace{display:grid;grid-template-columns:minmax(125px,.5fr) 1fr 1fr;background:#0a1520;border:1px solid var(--line);border-radius:9px;gap:10px;padding:12px}
+.runSheet .sheetFace>div{min-width:0;overflow-wrap:anywhere}
+.runSheet .sheetFace b{font-size:1.9rem;color:var(--ice);line-height:1.3;font-variant-numeric:tabular-nums}
+.runSheet small{display:block;color:var(--muted);font-size:.8rem}
+.runSheet .sheetFace [data-run=current],.runSheet .sheetFace [data-run=next]{font-size:.9rem;max-height:108px;overflow:auto}
+.runSheet .sheetFace [data-run=nextIn]{color:var(--gold)}
+.runSheet .sheetList{list-style:none;position:relative;overflow:auto;max-height:380px;margin:0;padding:0;scrollbar-gutter:stable}
+.runSheet .sheetList li{display:grid;grid-template-columns:100px minmax(0,1fr);gap:8px;border-top:1px solid var(--line);border-left:3px solid transparent;padding:9px;font-size:.9rem}
+.runSheet .sheetList li>div:first-child{color:var(--ice);font-weight:650}
+.runSheet .sheetList li>div:last-child{white-space:pre-line;overflow-wrap:anywhere}
+.runSheet li.sheetNow{background:#173744;border-left-color:var(--ice)}
+.runSheet li.sheetNext{background:#342d21;border-left-color:var(--gold)}
+@media(max-width:680px){
+ .runSheet .sheetFace{grid-template-columns:minmax(0,1fr)}
+ .runSheet .sheetFace>div:first-child{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+ .runSheet .sheetList li{grid-template-columns:78px minmax(0,1fr);padding:8px 4px}
+ .runSheet .sheetTools button{font-size:.82rem;padding:6px 8px}
+}
