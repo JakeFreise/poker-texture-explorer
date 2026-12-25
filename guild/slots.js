@@ -1,6 +1,6 @@
-import {players,steps,priorities} from './plan.js';
-import {alternatives} from './alternatives.js?v=slots1';
-import {slotKey,quote} from './engine.js?v=slots1';
+import {players,steps,priorities} from './plan.js?v=raid2';
+import {alternatives} from './alternatives.js?v=raid2';
+import {slotKey,quote} from './engine.js?v=raid2';
 
 export const potionIds=[13456,13444,13442,250955];
 const recoveryIds=[12662,11951,20520,9421];
@@ -28,6 +28,7 @@ export const rolePlans=players.map((_,i)=>{
    let options=[...new Set(steps.flat().filter(a=>slotKey(a.id)===k).map(a=>a.id))];
    options.push(...alternatives.filter(a=>a.slot===k).map(a=>a.id));
    if(k===8956||k===12450)options.unshift(-k);
+   if(k===8956&&i===3)options.unshift(-1);
    map.set(k,{key:k,title:label(k,i),kind,options,base:base[0].id});
  }
  return [...map.values()];

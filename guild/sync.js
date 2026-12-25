@@ -1,5 +1,5 @@
-import {players} from './plan.js';
-import {readSaved,save} from './market.js?v=slots1';
+import {players} from './plan.js?v=raid2';
+import {readSaved,save} from './market.js?v=raid2';
 
 const endpoint='https://blob-ink-guild-sync.jakebake.chatgpt.site/api/roster';
 const storeName='guild.chillhowl.roster.v1';

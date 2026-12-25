@@ -1,10 +1,10 @@
-import {cached,mergeRoster,exchange} from './sync.js?v=slots1';
-import {mixedQuote} from './mixed.js?v=slots1';
-import {players,tiers,marketNames,marketIds,icons,fallback} from './plan.js';
-import {alternatives} from './alternatives.js?v=slots1';
-import {rolePlans,coverage,slotRows,getRow,fillPlan,optionsFor,potionPlan,label,potionIds} from './slots.js?v=slots1';
-import {quote,slotKey} from './engine.js?v=slots1';
-import {startPrices,readSaved,save,source,HOUR} from './market.js?v=slots1';
+import {cached,mergeRoster,exchange} from './sync.js?v=raid2';
+import {mixedQuote} from './mixed.js?v=raid2';
+import {players,tiers,marketNames,marketIds,icons,fallback} from './plan.js?v=raid2';
+import {alternatives} from './alternatives.js?v=raid2';
+import {rolePlans,coverage,slotRows,getRow,fillPlan,optionsFor,potionPlan,label,potionIds} from './slots.js?v=raid2';
+import {quote,slotKey} from './engine.js?v=raid2';
+import {startPrices,readSaved,save,source,HOUR} from './market.js?v=raid2';
 import {ico,discord,jewel} from './icons.js';
 
 const allMarkets=[...marketIds,...alternatives.map(a=>a.id)];
@@ -69,7 +69,7 @@ function clockLink(){
  p.set('roster',plan.picks.map(n=>n??'-').join(''));
  p.set('recovery',plan.recovery.join(''));
  p.set('extras',plan.optional.map(Number).join(''));
- return new URL('clock.html?'+p,root).href;
+ return new URL('clock.html?rev=2&'+p,root).href;
 }
 function pickPlayer(i){
  player=i;matrix=false;compare=false;preview=1;recoveryPending=-1;optional=true;dark=false;mode='buy';update(true);
@@ -165,8 +165,8 @@ function slotsPanel(){
  $('loadout').innerHTML='<div class="loadHead"><div><b>'+(s.tier===null?tiers[tier]+' preview':edits?'Custom plan':'Current plan')+'</b> · '+gTotal(kit,'upfront')+' upfront · '+gTotal(kit,'perBoss')+' / boss</div><button data-action="jumpBuy">Go to checklist ↓</button></div><div class="coverageBar"><b>'+badge(c)+' buff slots planned</b><div>'+(edits?'<button data-action="resetSlots">Reset swaps</button>':'')+(c.filled<c.total?'<button class="fill" data-action="fill">Fill gaps</button>':'')+'</div></div>'+
  (c.missing.length?'<p>Open · '+c.missing.join(', ')+'</p>':'')+(kit.missing.length?'<p class="accent">* Partial cost · '+kit.buy.filter(r=>r.missing.length).map(r=>safe(r.name)).join(', ')+' unpriced</p>':'');
  const plan=potionPlan(player,kit);
- const note=player===6?'Wait 2 min from the last dose. Keep one spare Frost for the last slot if mana is fine.':player<3?'Take Rage at 20% or below after the handoff, once ready. Third Frost is a spare.':'Keep at least 2 min between actual doses.';
- $('timing').innerHTML='<div class="recoverTitle"><b>Timeline potions · shared 2 min</b><a href="'+clockLink()+'">Raid clock ↗</a></div><div class="potionLine">'+plan.map(([t,id,name])=>'<span><b>'+clockTime(t)+(id===13442?'+':'')+'</b>'+name+'</span>').join('')+'</div><p class="recNote">'+note+(plan[0][0]===-170?' Skip Beast if late.':'')+'</p>';
+ const note=player===6?'Wait 2 min from the last dose. Keep one spare Frost for the last slot if mana is fine.':player<3?'3:15 is readiness only. Use Rage at ≤20% after Bongclam confirms threat. Third Frost is a spare.':'Keep at least 2 min between actual doses.';
+ $('timing').innerHTML='<div class="recoverTitle"><b>Timeline potions · shared 2 min</b><a href="'+clockLink()+'">Raid clock ↗</a></div><div class="potionLine">'+plan.map(([t,id,name])=>'<span><b>'+clockTime(t)+(id===13442?'+':'')+'</b>'+name+'</span>').join('')+'</div><p class="recNote">'+note+(plan[0][0]===-170?' Skip Beast if late. DPS GO at 0:15 only if secure.':'')+'</p>'+(player===3?'<p class="recNote accent">Smash 4 · Judge Seal of Fury in range. After 3s confirm threat, use oil and Flurry, then release the warriors at ≤20%.</p>':'');
  const rowset=slotRows(player,kit);
  let html='<div class="recoverTitle"><b>Buff slots</b><small>Price for the full purchase</small></div><p class="recNote">Choose an item to swap ranks or leave a slot open. Pre-pull elixirs leave your potion timer available.</p>';
  for(const [type,heading] of [['buff','Pre-pull buffs'],['action','Fight items'],['optional','Conditional buffs']]){
@@ -191,6 +191,8 @@ function editOkay(){
  return true;
 }
 function describeChoice(r,key){
+ if(key===12451)return r.id===12451?'+30 Strength · 30m':r.note.split('.')[0]+' · '+r.dur;
+ if(key===12820)return r.id===12460?'+40 Attack Power · 10m':'+35 Attack Power · 30m';
  if(key===250333)return 'Up to +'+({250330:10,250331:20,250332:30,250333:40}[r.id])+' healing · '+r.dur+' · '+r.cd+' cooldown.';
  if(key===3826)return '+'+({20004:20,3826:12,3388:6,3382:2}[r.id])+' HP every 5 seconds · '+r.dur;
  if(r.id===20750)return '+24 spell damage and healing · 5 charges per bottle.';
@@ -200,7 +202,7 @@ function openSlot(key){
  const s=slotRows(player,kit).find(a=>a.key===key);if(!s)return;
  const state=shared[player];
  const choice=optionsFor(s,cfg()),base=getRow(quote({...cfg(),slots:{}}),key);
- const tip=key===250333?'One healing elixir. Drink before pull. The 3-second cooldown leaves the 2-minute potion slot free.':key===3826?'Pick one rank. Major adds up to 384 HP over regular in four minutes before overhealing.':key===250329?'Phalanx fills health and armor. Fortitude fills only health.':key===13452?'Mongoose covers both Agility and crit. A second crit elixir cannot add another 2%.':key===250348?'Whale covers Spirit and crit. With Divine Spirit, a Spirit-only elixir may add nothing.':key===13510?'Pick one flask for two hours. It persists through death.':key===250081?'Choose one Well Fed buff. Chili can be added separately.':key===20750&&player===3?'Coat the tank weapon only. The DPS weapon has a separate stone.':'Choose one option. Prices include whole bottles or turn-in materials.';
+ const tip=key===12451?'One Strength slot. Pick Juju Power or one Strength elixir. You can also use Juju Might or Winterfall Firewater in the separate Attack Power slot.':key===12820?'One Attack Power slot. Pick Juju Might or Winterfall Firewater. You can also use Juju Power or a Strength elixir.':key===250333?'One healing elixir. Drink before pull. The 3-second cooldown leaves the 2-minute potion slot free.':key===3826?'Pick one rank. Major adds up to 384 HP over regular in four minutes before overhealing.':key===250329?'Phalanx fills health and armor. Fortitude fills only health.':key===13452?'Mongoose covers both Agility and crit. A second crit elixir cannot add another 2%.':key===250348?'Whale covers Spirit and crit. With Divine Spirit, a Spirit-only elixir may add nothing.':key===13510?'Pick one flask for two hours. It persists through death.':key===250081?'Choose one Well Fed buff. Chili can be added separately.':key===20750&&player===3?'Coat the tank weapon only. The DPS weapon has a separate stone.':'Choose one option. Prices include whole bottles or turn-in materials.';
  let html='<p>'+tip+'</p>'+(state.tier===null?'<p class="accent">Choosing an item also saves '+tiers[tier]+' for '+who(player)+'.</p>':'')+'<div class="optionList">';
  for(const {code,r} of choice){
     const active=s.r&&s.r.id===r.id&&s.r.q===r.q;
@@ -245,7 +247,7 @@ function roster(){
  $('roster').innerHTML='<div class="asideCard"><div class="label asideLabel">Raid roster<span>'+rollup.confirmed+'/7</span></div><div id="members">'+[-1,...all].map(i=>{
   const p=players[i];
   return '<button data-player="'+i+'" aria-pressed="'+(player===i)+'">'+mark(i,i<0?'people':null)+'<span><b>'+who(i)+'</b><small>'+(p?p.role.replace(' / DPS','').replace(' / Off-tank',' · OT'):rollup.confirmed+' of 7 confirmed')+'</small></span>'+(p?'<small class="group t'+shared[i].tier+'">'+(shortTier[shared[i].tier]||'Pending')+'</small>':'')+'</button>';
- }).join('')+'</div></div><section class="guide">'+(player<0?'<b>Pull reminder</b><p>Jaketroll opens alone. DPS wait for the threat call before using oil and Flurry.</p>':'<b>'+who(player)+' · Group '+players[player].party+'</b><p>'+safe(players[player].job)+'</p>')+'<a href="'+$('clock').href+'">'+ico('clock',16)+'Open raid clock</a></section>';
+ }).join('')+'</div></div><section class="guide">'+(player<0?'<b>Pull reminder</b><p>All five melee use Beast at −2:50. Jaketroll opens alone. Plan DPS GO at 0:15 if threat is secure.</p>':'<b>'+who(player)+' · Group '+players[player].party+'</b><p>'+safe(players[player].job)+'</p>')+'<a href="'+$('clock').href+'">'+ico('clock',16)+'Open raid clock</a></section>';
 }
 function status(){
  const stale=Date.now()-feed.t>2*HOUR;

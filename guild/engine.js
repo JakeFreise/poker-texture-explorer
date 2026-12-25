@@ -1,6 +1,6 @@
 // Portable pricing logic. Input quotes are in copper per AH unit, all returned costs in gold.
-import {alternatives} from './alternatives.js';
-import {players, tiers, steps, priorities, fallback} from './plan.js';
+import {alternatives} from './alternatives.js?v=raid2';
+import {players, tiers, steps, priorities, fallback} from './plan.js?v=raid2';
 
 const sum = a => a.reduce((s,v) => s+v,0);
 const empty = () => players.map(() => 0);
@@ -57,6 +57,7 @@ const aliases=new Map([
 ]);
 const altById=new Map(alternatives.map(a=>[a.id,a]));
 export function slotKey(id) {
+  if(Number(id)===-1)return OIL;
   const item=Math.abs(Number(id));
   return aliases.get(item) ?? altById.get(item)?.slot ?? item;
 }
@@ -78,15 +79,16 @@ function resolveSlots(slots,player) {
     if(!plan || !Number.isSafeInteger(value)) continue;
     const base=players.map((_,j)=>sum(plan.map(({i,item})=>!i && item.n[j]?item.dps[j]:0)));
     if(value===0) {chosen.set(slot,{base});continue}
-    if(value<0 && value!==-FLURRY && value!==-OIL) continue;
+    const oneOil=slot===OIL && value===-1 && player===3;
+    if(value<0 && !oneOil && value!==-FLURRY && value!==-OIL) continue;
     if(slotKey(value)!==slot) continue;
-    const id=Math.abs(value);
+    const id=oneOil?OIL:Math.abs(value);
     const entries=plan.filter(r=>r.item.id===id);
     const eligible=players.map((_,j)=>Math.max(...plan.map(r=>r.item.n[j])));
     let selected;
     const unknown=empty().map(()=>false);
     if(entries.length){
-      const active=value<0?entries.slice(0,1):entries;
+      const active=oneOil?entries.filter(r=>r.i===0):value===-OIL?entries.filter(r=>r.i<=1):value<0?entries.slice(0,1):entries;
       const n=players.map((_,j)=>sum(active.map(r=>r.item.n[j])));
       const dps=players.map((_,j)=>{
         // The plan charges Firewater for the first 35 AP, then credits only
