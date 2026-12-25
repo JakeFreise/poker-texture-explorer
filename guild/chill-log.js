@@ -68,12 +68,16 @@ function damageOf(row){
 const stamp=/^\s*(?:(\d{1,2})\/(\d{1,2})(?:\/(\d{2,4}))?\s+)?(\d{1,2}):(\d\d):(\d\d)(?:\.(\d{1,3}))?(?:[+-]?\d{1,2}(?::?\d\d)?)?\s+/;
 const day=86400000;
 const relevant=/chillhowl|259867-|^\s*(?:ENCOUNTER|COMBAT_LOG_VERSION)|(?:^|\s)(?:ENCOUNTER_(?:START|END)|SPELL_SUMMON|COMBAT_LOG_VERSION),/i;
+const actionRow=/(?:^|\s)(?:SPELL_CAST_(?:START|SUCCESS)|SPELL_AURA_(?:APPLIED|REMOVED)|UNIT_DIED),/;
+const maxActions=24000;
 const maxLine=65536;
 
 export function createLogReader(){
   const pulls=[],summons=new Map();
   let active=null,baseMs=0,lastBoss=0,clock=null,cycle=0,prevMonth=null;
   let tail='',discard=false;
+  const meleeSeen=new Set(), sameTime=new Set(), pending=[];
+  let actionTime=null;
 
   function timeOf(m){
     const month=+m[1],date=+m[2],h=+m[4],min=+m[5],s=+m[6];
@@ -92,20 +96,66 @@ export function createLogReader(){
 
   function open(ms,label,inferred){
     if(active)active.ended=true;
-    active={start:label,duration:0,ended:false,kill:false,events:[],squalls:[],inferred,untimed:0,skipped:0};
+    active={start:label,duration:0,ended:false,kill:false,events:[],squalls:[],actions:[],inferred,untimed:0,skipped:0};
+    meleeSeen.clear();sameTime.clear();pending.length=0;actionTime=null;
     baseMs=lastBoss=ms;
     pulls.push(active);
   }
   function end(ms,kill){
     if(!active)return;
+    flushActions(ms);
     active.duration=Math.max(active.duration,(ms-baseMs)/1000);
     active.ended=true;
     active.kill=kill;
     active=null;
   }
 
+  // Without encounter markers, a non-boss cast after a wipe can look like a
+  // raid event. Only commit it once a boss event brackets it on the right.
+  function flushActions(ms){
+    for(const event of pending)if(event.t<=(ms-baseMs)/1000)active.actions.push(event);
+    pending.length=0;
+  }
+  function capture(row,t,onBoss,source,target){
+    const code=row[0],dest=row[6]&&row[6]!=='nil'?row[6].slice(0,160):'';
+    let i,type,name,id=0;
+    if(code==='SPELL_CAST_SUCCESS'||code==='SPELL_CAST_START'){
+      i=source?-1:player(row[2]);
+      type=code==='SPELL_CAST_START'?'start':'cast';
+    }else if(code==='SPELL_AURA_APPLIED'||code==='SPELL_AURA_REMOVED'){
+      if(row[12]==='DEBUFF'||target)return;
+      i=player(row[6]);type=code==='SPELL_AURA_APPLIED'?'gain':'loss';
+    }else if(code==='UNIT_DIED'){
+      i=target?-1:player(row[6]);type='death';name='Death';
+    }else if(target&&(code==='SWING_DAMAGE'||code==='SWING_MISSED')){
+      i=player(row[2]);type='melee';name='Melee';
+      if(meleeSeen.has(i))return;
+      meleeSeen.add(i);
+    }else return;
+    if(i===7)return;
+    if(!name){
+      if(!row[10]||row[10]==='nil')return;
+      name=row[10].slice(0,160);
+      if(/^\d{1,10}$/.test(row[9]))id=+row[9];
+    }
+    if(active.actions.length+pending.length>=maxActions){
+      active.actionsTruncated=true;return;
+    }
+    // Keep cast start, success and aura distinct even at the same instant.
+    if(actionTime!==t){sameTime.clear();actionTime=t}
+    const key=JSON.stringify([i,type,id,name,dest]);
+    if(sameTime.has(key))return;
+    sameTime.add(key);
+    const event={t,i,type,name,id,target:dest};
+    if(!onBoss&&active.inferred)pending.push(event);
+    else{
+      active.actions.push(event);
+      active.duration=Math.max(active.duration,t);
+    }
+  }
+
   function line(raw){
-    if(raw.length>maxLine||!relevant.test(raw))return;
+    if(raw.length>maxLine||(!relevant.test(raw)&&!(active&&actionRow.test(raw))))return;
     const m=stamp.exec(raw);
     const ms=m?timeOf(m):clock;
     if(m&&ms===null)return;
@@ -131,13 +181,17 @@ export function createLogReader(){
       return;
     }
     const source=boss(row[2],row[1]),target=boss(row[6],row[5]);
-    if(!source&&!target)return;
+    if(active?.inferred&&ms!==null&&lastBoss!==null&&ms-lastBoss>30000)end(lastBoss,false);
+    if(!source&&!target){
+      if(active&&m&&baseMs!==null)capture(row,Math.max(0,(ms-baseMs)/1000),false,false,false);
+      return;
+    }
     const hit=damageTypes.has(type);
     const squall=source&&/^(?:SPELL_CAST_START|SPELL_CAST_SUCCESS|SPELL_AURA_APPLIED)$/.test(type)
       &&(row[9]==='1302882'||/\bsquall\b/i.test(row[10]));
-    if(active?.inferred&&ms!==null&&lastBoss!==null&&ms-lastBoss>30000)end(lastBoss,false);
     if(!active){
-      if(!hit&&!squall&&!/^(?:SWING|SPELL|RANGE)_MISSED$/.test(type))return;
+      const opener=type==='SPELL_CAST_SUCCESS'&&target&&player(row[2])!==7;
+      if(!opener&&!hit&&!squall&&!/^(?:SWING|SPELL|RANGE)_MISSED$/.test(type))return;
       open(ms,m?.[0].trim()||'Time unknown',true);
     }
     if(!m)active.untimed++;
@@ -145,6 +199,8 @@ export function createLogReader(){
     const t=Math.max(0,(ms-baseMs)/1000);
     if(ms!==null)lastBoss=Math.max(ms,lastBoss??ms);
     active.duration=Math.max(active.duration,t);
+    flushActions(ms);
+    if(m)capture(row,t,true,source,target);
     if(target&&type==='UNIT_DIED'){end(ms,true);return}
     if(squall&&(!active.squalls.length||t-active.squalls.at(-1)>20))active.squalls.push(t);
     if(!target||!hit||source)return;

@@ -435,9 +435,10 @@ nav .brand img{margin-right:9px}nav .brand span{color:#f4ce86}
 <p id="potionHelp"></p>
 </section>
 <section id="hpPlan" aria-label="Chillhowl health forecast">
-<div class="hpTop"><b>Boss HP at each Squall</b><span class="micro">Estimate only</span></div>
+<div class="hpTop"><b>Boss HP at each Squall · simple pace</b><span class="micro">Estimate only</span></div>
 <div id="hpPhases"></div>
 <p id="hpRead"></p>
+<a style="color:var(--frost);font-weight:700" id="damageLink" href="damage.html" target="_blank" rel="noopener">Damage timeline · carry kits, GO and Squall 1 to the pull comparison ↗</a>
 <details id="hpModel"><summary>Adjust pace or enter observed HP</summary>
 <div class="hpInputs">
 <label>Target kill <select id="finishPlan"><option value="210">3:30</option><option value="225">3:45</option><option selected value="240">4:00</option><option value="255">4:15</option><option value="270">4:30</option></select></label>
@@ -447,7 +448,6 @@ nav .brand img{margin-right:9px}nav .brand span{color:#f4ce86}
 <button id="hpClear" type="button">Clear observation</button>
 </div>
 <p id="modelHelp"></p>
-<a style="color:var(--frost);font-weight:700" id="damageLink" href="damage.html" target="_blank" rel="noopener">Damage timeline · carry GO and Squall 1 to the pull comparison ↗</a>
 <p>Enter the boss HP you see when a Squall begins to recalibrate the forecast. This overwrites the target pace only. It never calls Execute or changes the timer. Use actual casts and your threat meter in combat.</p>
 <p><a href="https://wowforeverprogress.com/en/raids/barrow-deeps/chillhowl/tactics" target="_blank" rel="noopener">14-kill timing sample ↗</a> · The HP percentages are projections for this group. No live combat log is connected.</p>
 </details>
@@ -1250,7 +1250,11 @@ import {forecast} from './pace.js?v=pull3';
 function paceDisplay(){
  const select=byId('finishPlan'),input=byId('seenHp'),seen=input.valueAsNumber;
  const go=goAt??15;
- byId('damageLink').href='damage.html?go='+Math.round(go)+'&first='+first.value;
+ const counts=picks.map((tier,i)=>{
+  if(custom)return [8956,12450,13442,13456,13444].map(id=>countFor(i+1,id)).join('.');
+  return [i>=5?0:tier?tier*5:i===3?1:0,i>=5?0:tier?4:1,i<3?1:0,i<5?3:2,i>=5?2:0].join('.');
+ });
+ byId('damageLink').href='damage.html?go='+Math.round(go)+'&first='+first.value+'&kits='+counts.join('_')+'&pickup='+(pickup??5)+'&deceit='+(useDeceit.checked?1:0);
  const anchor=input.validity.valid&&seen>0?{index:+byId('hpSquall').value,hp:seen}:null;
  select.disabled=!!anchor;
  const model=forecast({first:+first.value,go,finish:+select.value,executeGain:+byId('execPlan').value,anchor});

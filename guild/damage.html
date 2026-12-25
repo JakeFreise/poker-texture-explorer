@@ -3,40 +3,65 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Chillhowl · Damage timeline | blob.ink</title>
 <meta property="og:title" content="Chillhowl · Damage timeline"><meta property="og:description" content="Build a seven-player damage forecast and compare each Chillhowl pull with the plan."><meta property="og:image" content="https://blob.ink/guild/card.jpg">
-<link rel="icon" href="logo.svg"><link rel="stylesheet" href="damage.css?v=1">
-<script type="module" src="damage.js?v=1"></script></head>
+<link rel="icon" href="logo.svg"><link rel="stylesheet" href="damage.css?v=2">
+<script type="module" src="damage.js?v=2"></script></head>
 <body>
 <header><nav><a class="brand" href="./"><img src="logo.svg" alt="">blob<span>.</span>ink</a><div><a href="./?view=matrix">Raid matrix</a><a href="./clock.html?rev=9">Raid clock</a><a href="#setup">WoWSims ↓</a></div></nav></header>
 <main>
 <section class="hero"><div class="eyebrow">BARROW DEEPS &nbsp; / &nbsp; CHILLHOWL &nbsp; / &nbsp; 7 PLAYERS</div>
 <h1>Damage timeline</h1>
-<p>Compare the raid’s planned damage with a pull, second by second.</p></section>
-<div id="statusbar" class="between"><span id="status"></span><a href="#setup">Edit forecast ↓</a></div>
+<p>Set the plan before the pull. Compare damage, casts and cooldowns on the same clock.</p></section>
+<div id="statusbar" class="between"><span id="status"></span><div class="group"><a href="#setup">Edit forecast</a><button id="topLock">Lock forecast</button><button id="topDemo">Try a sample wipe</button><a id="logLink" href="#pull">Compare a pull</a></div></div>
 <section class="metrics" id="metrics" aria-label="Forecast summary"></section>
 <p id="caution">These targets use WoWSims’ default buffs. Alpaca’s import had an empty off-hand. <a href="#setup">Review the assumptions ↓</a></p>
-<section class="card plot">
-<div class="between"><div class="group"><select id="focus" aria-label="Chart player"></select><select id="mode" aria-label="Chart measurement"><option value="total">Total damage</option><option value="rate">10 sec DPS</option></select></div>
+<section class="card plot" id="report">
+<div class="between"><h2>Fight timeline</h2><span id="reportName">Plan only</span></div>
+<div class="between controls"><div class="group">
+<select id="range" aria-label="Time range"></select>
+<button id="unzoom" disabled>Reset zoom</button></div>
+<div class="group">
+<select id="laneMode" aria-label="Event view"><option value="script">Key actions</option><option value="cast">All casts</option><option value="gain">Buffs</option></select>
+<input type="search" id="filter" placeholder="Find ability" aria-label="Filter timeline by ability" maxlength="60"></div></div>
+<div class="between"><div class="group"><select id="focus" aria-label="Chart player"></select><select id="mode" aria-label="Chart measurement"><option value="rate">10 sec DPS</option><option value="total">Total damage</option></select></div>
 <div class="legend"><span class="ice">━ &nbsp; Plan</span><span class="gold" id="actualKey" hidden>┄ &nbsp; Pull</span><span class="shade">▧ &nbsp; Squall</span></div></div>
-<div id="plot" role="img" aria-label="Planned damage by time"></div>
+<div id="tracks">
+<div class="track graphRow"><div class="axisLabel"><b id="graphLabel">Raid DPS</b><span id="timeSpan"></span></div><div id="plot" role="img" aria-label="Planned damage by time"></div></div>
+<div id="bands"></div>
+<div id="guide"><i id="goLine"></i><i id="line"></i><i id="hoverLine"></i><i id="selection"></i></div></div>
+<div id="tip" role="tooltip" hidden></div>
+<p id="trackHelp">Drag across the graph to zoom. Select a mark for timing, or a name to isolate that player.</p>
+<div id="inspect" aria-live="polite"></div>
 <div class="scrub"><output id="moment" for="cursor"></output><input type="range" id="cursor" min="0" max="240" value="240" aria-label="Compare through this second"><button id="latest">End</button></div>
 <div id="readout"></div>
+<details id="ledger"><summary id="ledgerTitle">Events</summary>
+<p id="auditHelp"></p><div class="tablewrap"><table><thead id="logHead"></thead><tbody id="logRows"></tbody></table></div><button id="showMore" hidden>Show more events</button></details>
+<details id="script"><summary>Plan casts &amp; consumables</summary>
+<p>Key actions come from the raid clock’s assignments. Add the timings you want to check. Only events at or after pull can be compared. The item list changes action markers only. Sim DPS is set separately.</p>
+<fieldset id="scriptFields">
+<div class="group"><button id="matrixKits">Load raid matrix</button><label><input id="deceit" type="checkbox"> Deceit opener</label><label>Pickup at <input id="pickup" type="number" min="1" max="30" step="1"> sec</label></div>
+<p id="kitSource" role="status"></p>
+<div id="kitChoices"></div>
+<h3>Add an expected cast</h3>
+<form id="addMark" class="group"><select id="actor" aria-label="Plan an action for"></select><label>At <input type="number" min="0" max="600" required id="atSec" value="15"> sec</label><input id="spell" type="text" required maxlength="60" placeholder="Exact spell name" aria-label="Spell name"><button type="submit">Add cast</button></form>
+<div id="extras"></div></fieldset>
+<p>Lock the forecast to keep this script with your damage targets. Mana, recovery, threat and movement can change what is appropriate on a pull. A logged cast cannot prove that a taunt held.</p></details>
 </section>
 <section class="card" id="pull">
 <div class="between"><h2>Compare a pull</h2><a href="https://forever.warcraftlogs.com/" target="_blank" rel="noopener noreferrer">Warcraft Logs ↗</a></div>
 <p>Start live logging in Archon, then choose the same <b>WoWCombatLog…txt</b> file here. WoW may write events minutes late. Use the raid clock for calls.</p>
-<div class="group"><button class="primary" id="openLog">Open combat log</button><button id="watch">Watch log file</button><button id="demo">Try a sample wipe</button><button id="clear" hidden>Clear pull</button></div>
+<div class="group"><button class="primary" id="openLog">Open combat log</button><button id="watch">Watch log file</button><button id="demo">Sample wipe</button><button id="clear" hidden>Clear pull</button></div>
 <input id="combatFile" type="file" accept=".txt,.log" hidden>
 <div class="group" id="pullOptions" hidden><select id="attempt" aria-label="Pull number"></select><button id="stop" hidden>Stop watching</button></div>
 <p id="logStatus" role="status"></p>
 <details><summary>Logging &amp; privacy</summary><p>In WoW enable Advanced Combat Logging and use Archon’s Auto Log, or start logging with <code>/combatlog</code> if it’s off. Select the current file in the game’s Logs folder. Desktop Chrome and Edge can follow a file while this tab is open. Reopen a rotated file or load it manually after the pull.</p>
-<p>This page reads local files on your device. It never uploads combat logs or reads a hosted report. Archon’s own upload settings still apply. Only damage to Chillhowl counts. Unknown sources are shown separately. Compare the totals with your Warcraft Logs report before drawing conclusions.</p>
+<p>This page reads local files on your device. It never uploads combat logs or reads a hosted report. Archon’s own upload settings still apply. Only damage to Chillhowl counts. The timeline also reads casts, aura changes and deaths. English spell names work best. Unknown sources are shown separately. Compare the totals with your Warcraft Logs report before drawing conclusions.</p>
 <a href="https://www.archon.gg/wow-forever/articles/help/how-to-upload-logs-for-wow-forever-on-warcraft-logs" target="_blank" rel="noopener noreferrer">Archon logging guide ↗</a></details>
 </section>
 <section class="card"><div class="between"><h2>Damage by player</h2><span id="toTime"></span></div>
 <p id="comparisonNote"></p><div class="tablewrap"><table><thead><tr><th>Player</th><th>Plan</th><th>Pull</th><th>Difference</th><th>Plan DPS</th><th>Pull DPS</th></tr></thead><tbody id="score"></tbody></table></div>
 <p>Choose a player to isolate their timeline. DPS includes movement and time spent tanking. Ronnie’s primary job is healing.</p></section>
 <section class="card"><div class="between"><h2>Phase checks</h2><span id="scope"></span></div>
-<p>Damage is measured from the previous mark. HP is raid-wide, inferred from damage. Logged Squall times show drift from the plan.</p>
+<p>These full-pull checks measure damage since the previous mark. HP is raid-wide, inferred from damage. Logged Squall times show drift from the plan.</p>
 <div class="tablewrap"><table><thead><tr><th>Phase end</th><th>Plan time</th><th>Cast seen</th><th>Plan HP</th><th>Pull HP</th><th>Plan dmg</th><th>Pull dmg</th><th>Difference</th></tr></thead><tbody id="phases"></tbody></table></div>
 <p id="phaseNote"></p></section>
 <section class="card" id="setup">
@@ -55,7 +80,7 @@
 <div class="inputs"><label>Boss HP<input id="hp" type="number"></label><label>GO · sec<input id="go" type="number"></label><label>Squall 1 · sec<input id="first" type="number"></label><label>Theythem tank %<input id="ot" type="number"></label><label>Bongclam tank %<input id="ret" type="number"></label><label>Warrior burn +%<input id="exec" type="number"></label></div></fieldset>
 <p id="notice" role="status"></p>
 <div class="group"><button id="freeze" class="primary">Lock forecast</button><button id="save">Save forecast</button><button id="restore">Load forecast</button><input id="forecastFile" type="file" accept=".json" hidden><button id="reset">Reset to 4:00</button></div>
-<p id="storage">Edits stay in this browser. Save a forecast to share the exact targets. Loading a pull locks the plan until you clear the pull.</p>
+<p id="storage">Edits and locks stay in this browser. The saved file also includes your kit choices and expected casts. Save a forecast to share the exact targets. Loading a pull locks the plan until you clear the pull.</p>
 <details><summary>Assumptions &amp; sources</summary>
 <p>On Dec 25, 2026, we imported six US PvP Armory builds into WoWSims Forever Phase 1 Alpha. We ran each independently against a stationary level 63 Beast with 3,731 armor for 240 seconds, with no duration variation and a 20% Execute window. We used the sim’s rotation, buffs, debuffs and consumables for each build. They differ from this seven-player group and don’t sync to the shopping matrix. The sim values are a snapshot. Re-run a character after gear changes.</p>
 <p>The default divides the <a href="https://zephras.com/forever/enUS/npc/259867/" target="_blank" rel="noopener noreferrer">533,456 boss HP</a> among the six attackers to hit a four-minute kill. The common percentage is a pacing assumption. It doesn’t predict player skill or the actual kill time. Ronnie starts at zero damage. Jake’s sim assumes generic incoming attacks.</p>
