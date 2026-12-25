@@ -1,6 +1,6 @@
-import {players,steps,priorities} from './plan.js?v=pull3';
+import {players,steps,priorities} from './plan.js?v=pull4';
 import {alternatives} from './alternatives.js?v=pull3';
-import {slotKey,quote} from './engine.js?v=pull3';
+import {slotKey,quote} from './engine.js?v=pull4';
 
 export const potionIds=[13456,13444,13442,250955];
 const recoveryIds=[12662,11951,20520,9421];

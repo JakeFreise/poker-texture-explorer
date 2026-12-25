@@ -1,7 +1,7 @@
 import {recoveryFor} from './recovery.js?v=pull3';
 // Portable pricing logic. Input quotes are in copper per AH unit, all returned costs in gold.
 import {alternatives} from './alternatives.js?v=pull3';
-import {players, tiers, steps, priorities, fallback} from './plan.js?v=pull3';
+import {players, tiers, steps, priorities, fallback} from './plan.js?v=pull4';
 
 const sum = a => a.reduce((s,v) => s+v,0);
 const empty = () => players.map(() => 0);

@@ -1,6 +1,6 @@
 import {recoveryFor} from './recovery.js?v=pull3';
-import {players} from './plan.js?v=pull3';
-import {readSaved,save} from './market.js?v=pull3';
+import {players} from './plan.js?v=pull4';
+import {readSaved,save} from './market.js?v=pull4';
 
 const endpoint='https://blob-ink-guild-sync.jakebake.chatgpt.site/api/roster';
 const storeName='guild.chillhowl.roster.v1';
