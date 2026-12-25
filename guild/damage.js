@@ -1,4 +1,6 @@
-import {project,defaults,benchmark,pace,simDps,iterations,people,validated,limits,observed,value,checkpoints,phase,maxTime,readSim} from './projection.js?v=1';
+import {tankCards,tankStatus} from './tank-plan.js?v=1';
+import {defaultRaid,raidActions,resolveTwenty} from './raid-cues.js?v=3';
+import {project,defaults,benchmark,pace,simDps,iterations,people,validated,limits,observed,value,checkpoints,phase,maxTime,readSim} from './projection.js?v=2';
 import {createLogReader} from './chill-log.js?v=3';
 import {align,plannedActions,validateScript,makeScript} from './encounter.js?v=3';
 import {setupScript,defaultScript,clockScript,makeTimeline} from './report.js?v=3';
@@ -9,7 +11,7 @@ const short=x=>x>=1000?+(x/1000).toFixed(1)+'k':n(x);
 const delta=(a,b)=>a==null?'—':'<b class="'+(a-b>=0?'ok':'low')+'">'+(a-b>=0?'+':'−')+n(Math.abs(a-b))+'</b>';
 const url=new URLSearchParams(location.search),storageKey='chill.forecast.2';
 let script=defaultScript(url),left=0,right=240;
-let c=defaults(),locked=false,model,series=null,selected=null,who=-1,position=240,end=240,windowEnd=240,reader,isSample=false,session=0,watcher=null,following=true;
+let c=defaults('wall20'),locked=false,model,series=null,selected=null,who=-1,position=240,end=240,windowEnd=240,reader,isSample=false,session=0,watcher=null,following=true;
 try{
  const saved=JSON.parse(localStorage.getItem(storageKey));
  if(saved){
@@ -17,6 +19,11 @@ try{
   c=validated(saved.c);locked=!!saved.locked;script=locked?prior:clockScript(prior,url);
  }
 }catch{}
+if(!locked&&!c.strategy){
+ const untouched=c.kind.slice(0,6).every(x=>x==='Pace')&&c.first===37&&c.go===15&&c.hp===533456&&c.ot===55&&c.ret===60&&c.exec===30;
+ if(untouched)c=defaults('wall20');
+ else c.strategy='wall20';
+}
 if(!locked)for(const key of ['go','first']){
  const v=Number(url.get(key));if(url.has(key)&&Number.isFinite(v)&&v>=limits[key][0]&&v<=limits[key][1])c[key]=Math.round(v);
 }
@@ -70,8 +77,9 @@ function calculate(){
  if(scaled)$('percent').value=pct;
  $('status').textContent=(scaled?((fitted?'4:00 target':'What if')+' · '+pct+'% of six WoWSims benchmarks before movement'):'Custom forecast · '+imports+' sim imports')+(off?' · Locked':'')+(isSample?' · SAMPLE WIPE':'');
  $('caution').hidden=!['Pace','Benchmark'].includes(c.kind[2]);
- const pickup=hp(plan(model.handoff,-1));
- const cards=[['Raid DPS for 4:00',n(c.hp/240),n(c.hp)+' boss HP'],[fitted?'Kill target':'Modeled kill',time(model.kill),fitted?'Set by the raid goal':model.kill?(Math.abs(model.kill-240)<.5?'On target':(model.kill<=240?'Ahead by ':'Behind by ')+time(Math.abs(240-model.kill))):'Beyond ten minutes'],['HP at Smash 4',pickup,plan(model.handoff,-1)>=c.hp-.01?'Kill before swap':time(model.handoff)+' · Bongclam'],['Warrior Execute',time(model.execute),model.execute?'20% or less + threat':'No burn in forecast']];
+ const pickup=model.handoff==null?'—':hp(plan(model.handoff,-1));
+ $('tankPlan').innerHTML=model.defense?tankCards(model.defense,people.map(x=>x.alias),t=>100*(1-plan(t,-1)/c.hp)):'Saved fixed rotation. Reset to use the 20% plan.';
+ const cards=[['Raid DPS for 4:00',n(c.hp/240),n(c.hp)+' boss HP'],[fitted?'Kill target':'Modeled kill',time(model.kill),fitted?'Set by the raid goal':model.kill?(Math.abs(model.kill-240)<.5?'On target':(model.kill<=240?'Ahead by ':'Behind by ')+time(Math.abs(240-model.kill))):'Beyond ten minutes'],['HP at pickup',pickup,model.handoff==null?'No pickup':plan(model.handoff,-1)>=c.hp-.01?'Kill before swap':time(model.handoff)+' · Bongclam'],['Warrior Execute',time(model.execute),model.execute?'20% or less + threat':'No burn in forecast']];
  $('metrics').innerHTML=cards.map(([label,v,sub],i)=>'<div><small>'+label+'</small><b class="'+(i===2?'gold':'ice')+'">'+v+'</b><span>'+sub+'</span></div>').join('');
  saveLocal();update();
 }
@@ -86,14 +94,14 @@ function update(){
  position=Math.max(left,Math.min(right,following?end:position));
  $('cursor').value=position;
  const focus=who<0?'Raid':people[who].alias;
- const timing=align(plannedActions(c,model,script),selected);
+ const timing=align(scriptedActions(),selected);
  const bossTimes=new Map(timing.events.filter(e=>e.p?.kind==='boss'&&e.actual).map(e=>[e.p.t,e.actual.t]));
  $('scope').textContent=focus+' · '+time(Math.max(end,Math.min(240,windowEnd)))+' window';
  $('phaseNote').textContent='Squall every 51s for 11s. The forecast stays on the planned clock. Cast times come from the log when present.';
  const horizon=Math.max(end,Math.min(240,windowEnd));
 
  let prev=0;
- $('phases').innerHTML=checkpoints(c,horizon,selected?end:null,selected?.ended && selected.duration<=maxTime?"Pull end":"Through log").map(({title,t})=>{
+ $('phases').innerHTML=checkpoints(c,horizon,selected?end:null,selected?.ended && selected.duration<=maxTime?"Pull end":"Through log",model).map(({title,t})=>{
   const a=actual(t),done=a==null?null:a-actual(prev),target=plan(t)-plan(prev);
   const row='<tr><td><button data-second="'+t+'"'+(series&&t>end?' disabled':'')+'>'+title+'</button></td><td>'+time(t)+'</td><td>'+time(bossTimes.get(t))+'</td><td>'+hp(plan(t,-1))+'</td><td>'+hp(actual(t,-1))+'</td><td>'+n(target)+'</td><td>'+n(done)+'</td><td>'+delta(done,target)+'</td></tr>';
   prev=t;return row;
@@ -108,6 +116,12 @@ function update(){
  }});
  cursor(ticks);
 }
+function scriptedActions(){
+ if(!model.defense)return plannedActions(c,model,script);
+ const plan={members:people.map((p,slot)=>({...p,slot})),c,script,fit:{temporal:true}};
+ plan.raid=resolveTwenty(defaultRaid(plan),model.handoff);
+ return raidActions(plan,model);
+}
 let grid=[];
 function cursor(ticks){
  if(ticks)grid=ticks;
@@ -119,8 +133,8 @@ function cursor(ticks){
    const b=plan(t,i)-plan(left,i),a=actual(t,i)==null?null:actual(t,i)-(left?actual(left,i):0);
    return '<tr class="'+(i===who?'active':'')+'"><td>'+(i===7?'Other sources':'<button data-focus="'+i+'">'+(i<0?'Full raid':people[i].alias)+'</button>')+'</td><td>'+n(b)+'</td><td>'+n(a)+'</td><td>'+delta(a,b)+'</td><td>'+n(dt?b/dt:null)+'</td><td>'+n(dt&&a!==null?a/dt:null)+'</td></tr>';
  }).join('');
- const p=phase(t,c);
- const status=t>=model.kill&&model.kill!=null?'Planned kill':p.out?'Squall '+(p.smash+1):t<c.go?'Opening hold':people[p.tank].alias+' tanks';
+ const p=phase(t,c,model.handoff);
+ const status=t>=model.kill&&model.kill!=null?'Planned kill':p.out?'Squall '+(p.smash+1):t<c.go?'Opening hold':(tankStatus(model.defense,t,people.map(x=>x.alias))||people[p.tank].alias+' tanks');
  const rate=$('mode').value==='rate';
  const b=measure(plan,t,rate),a=measure(actual,t,rate);
  $('readout').innerHTML='<span class="ice">'+status+'</span><span>Plan <b>'+n(b)+'</b></span>'+(a!=null?'<span class="gold">'+(isSample?'Sample':'Pull')+' <b>'+n(a)+'</b></span><span>Gap '+delta(a,b)+'</span>':'')+'<span>Boss HP <b>'+hp(plan(t,-1))+(series?' / '+hp(actual(t,-1)):'')+'</b></span>';
@@ -171,7 +185,7 @@ $('score').onclick=e=>{const i=e.target.closest('[data-focus]')?.dataset.focus;i
 $('phases').onclick=e=>{const t=e.target.closest('[data-second]')?.dataset.second;if(t==null)return;if(t<left||t>right){report.reset();update()}seek(t);$('plot').scrollIntoView({block:'center'})};
 window.addEventListener('resize',()=>update());
 $('freeze').onclick=()=>{locked=!locked;notice(locked?'Targets locked. They will stay fixed when you open a log.':'Unlocked for editing.');calculate()};
-$('reset').onclick=()=>{if(confirm('Restore the original 4:00 targets, timings and assumptions?')){c=defaults();script=makeScript();report.reset();notice('Default 4:00 targets restored.');calculate()}};
+$('reset').onclick=()=>{if(confirm('Restore the original 4:00 targets, timings and assumptions?')){c=defaults('wall20');script=makeScript();report.reset();notice('Default 4:00 targets restored.');calculate()}};
 function setRates(fit){
  if(locked||watcher||selected)return;
  if(!fit&&!$('percent').reportValidity())return;
@@ -312,14 +326,15 @@ $('demo').onclick=()=>{
   if(dmg>0)events.push({t,i,damage:Math.round(dmg*factor)});
  }
  const actions=[];
- for(const row of plannedActions(c,model,script)){
+ for(const row of scriptedActions()){
    const {i,name}=row;
    const t=row.t+(i<0?(row.t<70?2:3):name==='Taunt'&&i===1?6:i===4?1.2:.4);
    if(t>duration||i===4&&t>89||i===6&&name==='Major Mana Potion'||row.kind==='custom')continue;
    actions.push({t,i,type:'cast',name,id:0,target:row.kind==='buff'||row.kind==='pot'?'':'Chillhowl'});
    if(row.kind==='buff'){
      actions.push({t,i,type:'gain',name,id:0,target:people[i].alias});
-     if(t+15<duration)actions.push({t:t+15,i,type:'loss',name,id:0,target:people[i].alias});
+     const length=name==='Shield Wall'?12:15;
+     if(t+length<duration)actions.push({t:t+length,i,type:'loss',name,id:0,target:people[i].alias});
    }
  }
  actions.push({t:89.4,i:4,type:'death',name:'Death',id:0,target:'Ruth'});

@@ -1,9 +1,9 @@
-import {jobFor,applies,source,iterations,version} from './sim-input.js?v=2';
+import {jobFor,applies,source,iterations,version} from './sim-input.js?v=3';
 import {scheduleSims} from './sim-queue.js?v=1';
-import {people} from './projection.js?v=1';
-import {newFit,dutyOf,setSim} from './calibrate.js?v=3';
+import {people} from './projection.js?v=2';
+import {newFit,dutyOf,setSim} from './calibrate.js?v=4';
 import {blank} from './sync.js?v=pull5';
-import {checkedShopping,applyBuilds,checkPlan} from './guild-plan.js?v=5';
+import {checkedShopping,applyBuilds,checkPlan} from './guild-plan.js?v=6';
 
 const esc=x=>String(x).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmt=n=>n.toFixed(1);
@@ -82,7 +82,7 @@ export function mountSims(el,{current,change,render,buildUI,guard}){
   render();
  }
  const queue=scheduleSims({
-  create:()=>new Worker(new URL('./sim-worker.js?v=1',import.meta.url),{type:'module'}),
+  create:()=>new Worker(new URL('./sim-worker.js?v=2',import.meta.url),{type:'module'}),
   catalog:items=>buildUI.catalog(items),commit,
   progress(done,total,s){
    bar.hidden=false;bar.max=total||1;bar.value=done;

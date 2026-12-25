@@ -1,5 +1,5 @@
-import {quote,runeNote,slotKey} from './engine.js?v=pull5';
-import {players,tiers,steps} from './plan.js?v=pull5';
+import {quote,runeNote,slotKey} from './engine.js?v=walls1';
+import {players,tiers,steps} from './plan.js?v=walls1';
 
 // Use the raid's item order even if only one player has confirmed.
 const order={buy:new Map(),pack:new Map()};

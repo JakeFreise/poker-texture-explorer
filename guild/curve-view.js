@@ -1,7 +1,7 @@
 import {validateCurves} from './temporal.js?v=1';
-import {defaultRaid,raidPhase,raidWindows} from './raid-cues.js?v=2';
-import {sum,newFit,dutyOf} from './calibrate.js?v=3';
-import {people} from './projection.js?v=1';
+import {defaultRaid,raidPhase,raidWindows} from './raid-cues.js?v=3';
+import {sum,newFit,dutyOf} from './calibrate.js?v=4';
+import {people} from './projection.js?v=2';
 
 const colors=['#62cde4','#ffc662','#ff946b','#f891bc','#7ba5ff','#b6a3fb','#97e4bf'];
 const color=(m,i)=>colors[(m.slot>=0?m.slot:i)%colors.length];
@@ -26,7 +26,7 @@ function context(windows,raid,t,go,burn){
 // The plotted rates are the exact first differences of the same cumulative
 // damage array that drives tank checkpoints, the run sheet and kill time.
 export function series(plan,model){
- const raid=plan.raid??defaultRaid(plan),windows=raidWindows(raid);
+ const raid=model.raid??plan.raid??defaultRaid(plan),windows=raidWindows(raid);
  const end=model.kill??600,rows=[];
  for(let t=0;t<end;t++){
   const stop=Math.min(end,t+1),dt=stop-t;
@@ -83,6 +83,9 @@ function plot(plan,model,s,sel,w){
   for(const r of rows)stack[r.t]+=r.dps[i];
  }
  art+=shade;
+ for(const w of model.defense?.walls??[]){
+  art+=path('M'+x(w.at)+' 200H'+x(w.end),'#ffd27c',6);
+ }
  art+=path(stair(rows,x,dy,r=>stack[r.t]),sel<0?'#f0faff':color(plan.members[sel],sel),1.8);
  if(sim)art+=path('M'+left+' '+dy(sim)+'H'+right,'#ffe2ac',1.6,'none','stroke-dasharray="5 4"');
  const hp='M'+left+' '+lower+rows.map(r=>'L'+coord(x(r.stop))+' '+coord(hy(r.hp/plan.c.hp))).join('');
@@ -159,7 +162,7 @@ export function renderCurves(el,plan,model,frozen,change){
   state.at=row.t;
   const damage=sum(model.rows[row.t]),player=state.index;
   const active=plan.members[row.tank];
-  const text=[time(row.t),row.phase+(active?' · '+name(active):''),num(player<0?row.raid:row.dps[player]),num(damage),pct(Math.max(0,1-damage/plan.c.hp))];
+  const text=[time(row.t),row.phase+(active?' · '+name(active):'')+(model.defense?' · ~'+model.defense.stacks(row.tank,row.t)+' stacks'+(model.defense.wallAt(row.t)?' · Shield Wall':''):''),num(player<0?row.raid:row.dps[player]),num(damage),pct(Math.max(0,1-damage/plan.c.hp))];
   text.forEach((v,j)=>read[j].textContent=v);
   range.value=row.t;range.setAttribute('aria-valuetext',text.join(', '));
   last.setAttribute('transform','translate('+coord(scale.x(row.t))+',0)');
@@ -169,7 +172,7 @@ export function renderCurves(el,plan,model,frozen,change){
   scale=plot(plan,model,s,i,width);target.innerHTML=scale.html;
   last=$('.needle');
   for(const b of el.querySelectorAll('[data-pick]'))b.setAttribute('aria-pressed',String(i===+b.dataset.pick));
-  $('.ctKey').innerHTML='<span class="ctIce">Squall to Smash</span><span class="ctHP">Boss HP</span>'+
+  $('.ctKey').innerHTML='<span class="ctIce">Squall to Smash</span><span class="ctHP">Boss HP</span>'+(model.defense?'<span class="ctWall">Shield Wall</span>':'')+
    (prof?.sim?'<span class="ctMean">Sim '+num(prof.sim)+' DPS</span>':'')+
    '<span class="ctEnd">'+(model.kill?'Kill '+time(end):'10 min limit')+' · '+(model.twenty!=null?'20% at '+time(model.twenty):'Above 20%')+'</span>';
   $('.ctRead div:nth-child(3) span').textContent=i<0?'Raid DPS':name(m)+' DPS';

@@ -1,9 +1,9 @@
-import {applies} from './sim-input.js?v=1';
-import {newFit,setSim,simFor,baseSim,labels,sum,dutyOf} from './calibrate.js?v=3';
-import {defaultRaid,raidWindows,raidPhase} from './raid-cues.js?v=1';
-import {groupOf} from './guild-plan.js?v=5';
-import {people,readSim,defaults,simDps} from './projection.js?v=1';
-import {tiers} from './plan.js?v=pull5';
+import {applies} from './sim-input.js?v=3';
+import {newFit,setSim,simFor,baseSim,labels,sum,dutyOf} from './calibrate.js?v=4';
+import {defaultRaid,raidWindows,raidPhase} from './raid-cues.js?v=3';
+import {groupOf} from './guild-plan.js?v=6';
+import {people,readSim,defaults,simDps} from './projection.js?v=2';
+import {tiers} from './plan.js?v=walls1';
 const esc=s=>String(s??'').replace(/[&<>"']/g,k=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[k]));
 const roles={tank:'Main tank',ot:'Off-tank',melee:'Melee DPS',ranged:'Ranged DPS',healer:'Healer'};
 const opt=(v,label,yes)=>'<option value="'+v+'"'+(yes?' selected':'')+'>'+esc(label)+'</option>';
@@ -54,6 +54,7 @@ function stages(plan,model,raid,windows,pull,mix){
   if(w.tank!==prev&&w.lag)labels.push([w.end+w.lag,'Handoff']);
   prev=w.tank;
  }
+ for(const w of model.defense?.walls??[])labels.push([w.at,'Shield Wall · ~'+w.stacks+' stacks']);
  if(model.twenty!=null)labels.push([model.twenty,'20% HP']);
  if(model.execute!=null)labels.push([model.execute,'Execute']);
  labels.push([end,model.kill==null?'Limit':'Kill']);
@@ -73,7 +74,7 @@ function stages(plan,model,raid,windows,pull,mix){
  }).join('');
 }
 export function renderForecast(el,plan,model,pull,mix,disabled,change,inspect){
- const enabled=!!model.fit,fit=plan.fit??newFit(),raid=plan.raid??defaultRaid(plan),windows=raidWindows(raid);
+ const enabled=!!model.fit,fit=plan.fit??newFit(),raid=model.raid??plan.raid??defaultRaid(plan),windows=raidWindows(raid);
  const ready=enabled?model.fit.profiles:[],n=ready.filter(p=>p.count&&!p.proxy&&p.sim>0).length;
  const attacks=plan.members.filter(m=>dutyOf(m)!=='healer').length;
  const unknown=ready.filter((p,i)=>p.sim===0&&dutyOf(plan.members[i])!=='healer').length;

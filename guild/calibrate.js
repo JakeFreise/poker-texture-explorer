@@ -1,9 +1,10 @@
 import {shape,cell} from './temporal.js?v=1';
-import {studyFor,studyIds,movementPhase} from './squalls.js?v=2';
+import {studyFor,studyIds,movementPhase} from './squalls.js?v=3';
 // The historical sim is frozen with the log. It is independent of today's sim.
-import {defaultRaid,raidPhase,raidWindows} from './raid-cues.js?v=1';
-import {players} from './plan.js?v=pull5';
-import {people,simDps,maxTime} from './projection.js?v=1';
+import {tactics} from './tank-plan.js?v=1';
+import {defaultRaid,raidPhase,raidWindows,resolveTwenty} from './raid-cues.js?v=3';
+import {players} from './plan.js?v=walls1';
+import {people,simDps,maxTime} from './projection.js?v=2';
 const norm=x=>String(x).normalize('NFC').toLowerCase().replace(/\s+/g,'').trim();
 export const keyOf=m=>JSON.stringify([norm(m.name),norm(m.role),m.slot,m.style,m.duty??dutyOf(m)]);
 export const dutyOf=m=>m.duty??(m.slot===0?'tank':m.slot===1?'ot':m.style);
@@ -79,7 +80,8 @@ function bucket(m,c,t,q,execute,i){
  return q.returned?4:2;
 }
 function partition(plan,i,duration,execute,events,squalls=[],smashes=[],prior=null){
- const m=plan.members[i],raid=prior?defaultRaid({...plan,c:prior}):plan.raid??defaultRaid(plan),c=prior??plan.c;
+ const m=plan.members[i],source=prior?defaultRaid({...plan,c:prior}):plan.raid??defaultRaid(plan),c=prior??plan.c;
+ const raid=source.auto20?resolveTwenty(source,execute==null?null:execute-source.secure):source;
  const span=zeros(),damage=events?zeros():null;
  const expected=raidWindows(raid);
  const windows=!squalls.length?expected:squalls.map((at,k)=>{
@@ -180,10 +182,12 @@ export function profile(plan,i){
   logDps:duration?total/duration:null,ratio:duration?equiv/duration:null};
 }
 export function forecast(plan,base=false){
- const {members,c}=plan,raid=plan.raid??defaultRaid(plan);
+ const {members,c}=plan,source=plan.raid??defaultRaid(plan);
+ let raid=resolveTwenty(source,null);
  const profiles=members.map((m,i)=>base?{sim:m.dps,rates:weights(m,c)}:profile(plan,i));
  let tank=raid.opener,handoff=0;
  for(const w of raid.phases){if(w.tank!==tank&&w.tank>=0)handoff=w.end+w.lag;tank=w.tank}
+ if(source.auto20)handoff=null;
  const rows=[members.map(()=>0)],states=[],totals=[];
  const movementLoss=members.map(()=>0);
  const phases=profiles.some(x=>x.study)?raidWindows(raid):null;
@@ -191,8 +195,12 @@ export function forecast(plan,base=false){
  const canBurn=tank>=0&&members.some((m,i)=>i!==tank&&(m.slot>=0&&m.slot<3||/warrior/i.test(m.role)));
  for(let t=0;t<maxTime;t++){
   if(kill!==null){rows.push(rows.at(-1));continue}
+  if(source.auto20&&twenty!=null&&handoff==null){
+   raid=resolveTwenty(source,twenty);
+   handoff=raid.pickup20;
+  }
   const q=raidPhase(raid,t);
-  if(canBurn&&execute==null&&twenty!==null&&t>=handoff+raid.secure&&!q.out)execute=t;
+  if(handoff!=null&&canBurn&&execute==null&&twenty!==null&&t>=handoff+raid.secure&&!q.out)execute=t;
   const state=members.map((m,i)=>bucket(m,c,t,q,execute,i));states.push(state);
   const move=phases&&movementPhase(phases,t);
   // Stretch only the scripted pull hold if GO changes. Each subsequent
@@ -223,5 +231,6 @@ export function forecast(plan,base=false){
  }
  const duration=kill??maxTime;
  for(let i=0;i<members.length;i++)totals.push(rows.at(-1)[i]/duration);
- return {rows,kill,twenty,execute,handoff,fit:base?null:{profiles,totals,states,duration,movementLoss}};
+ const defense=source.auto20?tactics(raidWindows(raid),handoff,kill,[source.opener,source.phases[1].tank,source.phases[3].tank]):null;
+ return {rows,kill,twenty,execute,handoff,raid,defense,fit:base?null:{profiles,totals,states,duration,movementLoss}};
 }

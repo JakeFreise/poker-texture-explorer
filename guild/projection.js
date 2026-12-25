@@ -1,5 +1,6 @@
-import {players} from './plan.js?v=pull5';
-import {armoryFor} from './armory.js?v=armory2';
+import {windowsFor,tactics,pickupAt} from './tank-plan.js?v=1';
+import {players} from './plan.js?v=walls1';
+import {armoryFor} from './armory.js?v=armory3';
 export const people=players.map((p,i)=>{
   const spec=['warrior/protection','warrior/dps','warrior/dps','paladin/retribution','shaman/enhancement','priest/dps','priest/healer'][i];
   const a=armoryFor(p.name);
@@ -31,7 +32,7 @@ export function pace(c){
  result.kind.fill('Pace',0,6);
  return result;
 }
-export const defaults=()=>pace(initial);
+export const defaults=(strategy)=>pace(strategy==='wall20'?{...initial,first:41,strategy}:initial);
 export const limits={hp:[1000,10000000],go:[0,60],first:[10,90],ot:[0,100],ret:[0,100],exec:[0,150]};
 export const maxTime=600;
 export function validated(c){
@@ -41,25 +42,28 @@ export function validated(c){
    c.dps.every(d=>ok(d,0,20000))&&c.kind.every(s=>['Pace','Benchmark','Estimate','Entered','Healing','Sim mean','Sample'].includes(s))&&
    c.curves.every((arr,i)=>c.kind[i]==='Sample'?Array.isArray(arr)&&arr.length===16&&arr.every(v=>ok(v,0,16.01)):arr===null);
  if(!valid)throw Error('Select a saved Chillhowl forecast or check the input ranges.');
- return Object.fromEntries(Object.keys(initial).map(k=>[k,c[k]]));
+ return {...Object.fromEntries(Object.keys(initial).map(k=>[k,c[k]])),...(c.strategy==='wall20'?{strategy:c.strategy}:{})};
 }
-export function phase(t,c){
+export function phase(t,c,handoff=null){
  const n=t<c.first?-1:Math.floor((t-c.first)/51);
  const out=n>=0&&t<c.first+51*n+11;
  const smash=n+(out?0:1);
- return {out,smash,tank:smash===2?1:smash>=4?3:0};
+ return {out,smash,tank:c.strategy==='wall20'?(handoff!=null&&t>=handoff?3:smash>=2?1:0):smash===2?1:smash>=4?3:0};
 }
 const sum=a=>a.reduce((s,x)=>s+x,0);
 const zero=()=>Array(8).fill(0);
 export function project(c){
  validated(c);
- const rows=[zero()],handoff=c.first+51*3+11,hold=[.8,.2,.2,.25,.25,.8,0],squall=[0,0,0,0,0,.35,0];
+ const auto=c.strategy==='wall20',windows=windowsFor(c.first);
+ let handoff=auto?null:c.first+51*3+11;
+ const rows=[zero()],hold=[.8,.2,.2,.25,.25,.8,0],squall=[0,0,0,0,0,.35,0];
  let execute=null,kill=null,remaining=c.hp;
  for(let t=0;t<maxTime;t++){
    if(remaining<1e-6){rows.push(rows.at(-1));continue}
-   const p=phase(t,c);
+   if(auto&&remaining<=c.hp*.2&&handoff==null)handoff=pickupAt(windows,t);
+   const p=phase(t,c,handoff);
    // Keep 3s after final pickup for threat. Rage pot CD is ready at 3:15 on the standard plan.
-   if(execute===null&&remaining<=c.hp*.2&&t>=handoff+3&&!p.out)execute=t;
+   if(handoff!=null&&execute===null&&remaining<=c.hp*.2&&t>=handoff+3&&!p.out)execute=t;
    const step=c.dps.map((base,i)=>{
      const curve=c.curves[i];
      let rate=base;
@@ -82,7 +86,7 @@ export function project(c){
    remaining-=total*frac;
    if(remaining<1e-6)kill=t+frac;
  }
- return {rows,kill,execute,handoff};
+ return {rows,kill,execute,handoff,defense:auto?tactics(windows,handoff,kill):null};
 }
 export function observed(pull){
  const end=Math.min(maxTime,Math.ceil(pull.duration));
@@ -96,11 +100,15 @@ export function value(rows,t,i=-1){
  const row=rows[Math.ceil(t)];
  return i<0?sum(row):row[i];
 }
-export function checkpoints(c,end,stop=null,label="Pull end"){
+export function checkpoints(c,end,stop=null,label="Pull end",model=null){
  const a=[{t:c.go,title:'GO'}];
  for(let i=0;c.first+i*51<=end;i++){
   const t=c.first+i*51;
-  a.push({t,title:'Squall '+(i+1),n:i},{t:t+11,title:'Smash '+(i+1)+' · '+people[phase(t+11,c).tank].alias});
+  a.push({t,title:'Squall '+(i+1),n:i},{t:t+11,title:'Smash '+(i+1)+' · '+people[phase(t+11,c,model?.handoff).tank].alias});
+ }
+ if(model?.defense){
+  for(const w of model.defense.walls)a.push({t:w.at,title:people[w.i].alias+' · Shield Wall (~'+w.stacks+')'});
+  if(model.defense.final!=null)a.push({t:model.handoff,title:'20% · Bongclam'});
  }
  if(stop!=null)a.push({t:stop,title:label});
  a.push({t:end,title:'End of window'});

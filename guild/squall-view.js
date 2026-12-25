@@ -1,6 +1,6 @@
-import {kills,recent,estimates,studyIds,timing,applyTiming} from './squalls.js?v=2';
-import {defaultRaid,raidWindows} from './raid-cues.js?v=1';
-import {newFit,sum,forecast} from './calibrate.js?v=3';
+import {kills,recent,estimates,studyIds,timing,applyTiming} from './squalls.js?v=3';
+import {defaultRaid,raidWindows,raidPhase} from './raid-cues.js?v=3';
+import {newFit,sum,forecast} from './calibrate.js?v=4';
 
 const esc=s=>s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
 const fmt=n=>n.toFixed(1);
@@ -33,7 +33,7 @@ export function clockRange(plan){
  return {hp:range('hp'),burn:range('burn')};
 }
 export function renderSqualls(el,p,model,frozen,change){
- const raid=p.raid??defaultRaid(p),active=!!model.fit;
+ const raid=model.raid??p.raid??defaultRaid(p),active=!!model.fit;
  const study=active&&p.fit?.study,mode=study||'off';
  const open=el.querySelector('details')?.open;
  const saved=el.querySelector('#traceSelect')?.value||'median';
@@ -43,7 +43,7 @@ export function renderSqualls(el,p,model,frozen,change){
  const cuts=raidWindows(raid).filter(w=>w.at<(model.kill??600));
  const cue=cuts.slice(0,6).map((w,j)=>{
   const finished=w.end<(model.kill??600);
-  return '<div><small>S'+(j+1)+' &nbsp; '+time(w.at)+' → '+(finished?time(w.end):'kill')+'</small><b>'+pct(at(w.at))+' → '+(finished?pct(at(w.end)):'0%')+'</b><small>'+(finished?esc(p.members[w.tank]?.name||'Unassigned'):'Before Smash')+'</small></div>';
+  return '<div><small>S'+(j+1)+' &nbsp; '+time(w.at)+' → '+(finished?time(w.end):'kill')+'</small><b>'+pct(at(w.at))+' → '+(finished?pct(at(w.end)):'0%')+'</b><small>'+(finished?esc(p.members[raidPhase(raid,w.end).tank]?.name||'Unassigned'):'Before Smash')+'</small></div>';
  }).join('');
  const loss=model.fit?.profiles.map((x,i)=>{
   if(!x.study||!x.sim)return '';
@@ -62,7 +62,7 @@ export function renderSqualls(el,p,model,frozen,change){
  (range?'<p class="qrange"><b>Across 19 recent clocks</b> &nbsp; '+range.hp.map(pct).join('–')+' HP at the last swap · '+range.burn.map(x=>Math.round(x)).join('–')+'s for the warrior burn. Same sim means, with missing Squalls projected.</p>':'')+
  '<fieldset class="qform" '+(frozen?'disabled':'')+'><label>DPS without personal logs<select id="studyMode">'+opt('full-1','Logs · 4 min full kit',mode==='full-1')+opt('pull-1','Logs · visible pull buffs',mode==='pull-1')+opt('off','Manual fallback',mode==='off')+'</select></label>'+
  '<label>Try a different clock<select id="traceSelect">'+opt('median','Median · 41s first',saved==='median')+list+'</select></label><button type="button" id="setTrace">Apply clock</button></fieldset>'+
- '<p id="traceSource"></p><p class="small">Swaps follow Smash. Pull-relative potion times stay fixed. Clocks round to seconds and extend missing casts with the median. <b>Watch the boss</b> · first Squall ranged from '+fmt(timing.early)+' to '+fmt(timing.late)+'s.</p>'+
+ '<p id="traceSource"></p><p class="small">Follow the assigned swaps and wait for Smash during movement. Pull-relative potion times stay fixed. Clocks round to seconds and extend missing casts with the median. <b>Watch the boss</b> · first Squall ranged from '+fmt(timing.early)+' to '+fmt(timing.late)+'s.</p>'+
  '<details '+(open?'open':'')+'><summary>How much damage survives each Squall?</summary>'+
  (loss?'<div class="qloss"><h3>Damage lost to movement</h3><div class="tablewrap"><table><thead><tr><th>Player</th><th>Sim DPS</th><th>Steady / sim</th><th>Without movement</th><th>Lost DPS</th><th>Fight DPS</th></tr></thead><tbody>'+loss+'</tbody></table></div><p>Only players using the spec estimates are shown. The comparison holds fight length, GO, tank duties and Execute fixed. Lost DPS includes the return from each Squall. Steady efficiency also reflects buffs and raid composition.</p></div>':'')+
  '<h3>Damage in the logs</h3><p>46 performances · 41 Squalls · 38 Smashes · 3 kills mid-channel. Damage is split at successful casts. The first 3 seconds, remaining channel and 6 seconds after Smash are measured separately.</p>'+

@@ -1,13 +1,13 @@
-import {armoryFor,weaponPlan} from './armory.js?v=armory2';
+import {armoryFor,weaponPlan} from './armory.js?v=armory3';
 import {tankMacros} from './macros.js?v=pull6';
 import {roleNotes} from './opener.js?v=pull6';
 import {recoveryFor,recoveryChoices} from './recovery.js?v=pull3';
 import {cached,mergeRoster,exchange} from './sync.js?v=pull5';
-import {mixedQuote} from './mixed.js?v=pull5';
-import {players,tiers,marketNames,marketIds,icons,fallback} from './plan.js?v=pull5';
+import {mixedQuote} from './mixed.js?v=walls1';
+import {players,tiers,marketNames,marketIds,icons,fallback} from './plan.js?v=walls1';
 import {alternatives} from './alternatives.js?v=pull3';
 import {rolePlans,coverage,slotRows,getRow,fillPlan,optionsFor,potionPlan,label,potionIds} from './slots.js?v=pull5';
-import {quote,slotKey} from './engine.js?v=pull5';
+import {quote,slotKey} from './engine.js?v=walls1';
 import {startPrices,readSaved,save,source,HOUR} from './market.js?v=pull5';
 import {ico,discord,jewel} from './icons.js';
 
@@ -73,7 +73,7 @@ function clockLink(){
  p.set('roster',plan.picks.map(n=>n??'-').join(''));
  p.set('recovery',plan.recovery.join(''));
  p.set('extras',plan.optional.map(Number).join(''));
- return new URL('clock.html?rev=9&'+p,root).href;
+ return new URL('clock.html?rev=10&'+p,root).href;
 }
 function pickPlayer(i){
  player=i;matrix=false;compare=false;preview=1;recoveryPending=-1;optional=true;dark=false;mode='buy';update(true);
@@ -197,7 +197,7 @@ function slotsPanel(){
  (c.missing.length?'<p>Open · '+c.missing.join(', ')+'</p>':'')+(kit.missing.length?'<p class="accent">* Partial cost · '+kit.buy.filter(r=>r.missing.length).map(r=>safe(r.name)).join(', ')+' unpriced</p>':'');
  const plan=potionPlan(player,kit);
  const note=player>=5?'Both priests prepot for icicles. Keep one spare Frost. Use mana when down 2,250+ and ready, 2 min from your last dose.':player<3?'3:15 is readiness only. Use Rage at ≤20% after Bongclam confirms threat. Third Frost is a spare.':'Keep at least 2 min between actual doses.';
- $('timing').innerHTML='<div class="recoverTitle"><b>Timeline potions · shared 2 min</b><a href="'+clockLink()+'">Raid clock ↗</a></div><div class="potionLine">'+plan.map(([t,id,name])=>'<span><b>'+clockTime(t)+(id===13442?'+':'')+'</b>'+name+'</span>').join('')+'</div><p class="recNote">'+note+(plan[0][0]===-170?' Frost is for Squall ticks. Skip Beast if late. Full DPS on Jaketroll’s GO at ~0:15.':'')+'</p>'+'<p class="recNote accent">'+safe(roleNotes[player])+'</p>'+(player===3?'<p class="recNote accent">Smash 4 · Judge Seal of Fury in range. After 3s confirm threat, use oil and Flurry, then release the warriors at ≤20%.</p>':'');
+ $('timing').innerHTML='<div class="recoverTitle"><b>Timeline potions · shared 2 min</b><a href="'+clockLink()+'">Raid clock ↗</a></div><div class="potionLine">'+plan.map(([t,id,name])=>'<span><b>'+clockTime(t)+(id===13442?'+':'')+'</b>'+name+'</span>').join('')+'</div><p class="recNote">'+note+(plan[0][0]===-170?' Frost is for Squall ticks. Skip Beast if late. Full DPS on Jaketroll’s GO at ~0:15.':'')+'</p>'+'<p class="recNote accent">'+safe(roleNotes[player])+'</p>'+(player===3?'<p class="recNote accent">20% HP · Judge Seal of Fury in range. After 3s confirm threat, use oil and Flurry, then release the warriors at ≤20%.</p>':'');
  const rowset=slotRows(player,kit);
  let html='<div class="recoverTitle"><b>Buff slots</b><small>Price for the full purchase</small></div><p class="recNote">Choose an item to swap ranks or leave a slot open. Pre-pull elixirs leave your potion timer available.</p>';
  for(const [type,heading] of [['buff','Pre-pull buffs'],['action','Fight items'],['optional','Conditional buffs']]){

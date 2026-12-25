@@ -1,9 +1,9 @@
 // WoWSims Forever proto/buffs.proto and ConsumesSpec, matched to the
 // Forever consumable catalogue. All inputs are actual packed items, never
 // their turn-in materials, their prices or our old hand-estimated DPS gains.
-import {quote} from './engine.js?v=pull5';
-import {partyOf} from './calibrate.js?v=1';
-import {defaultRaid,raidActions,raidPhase} from './raid-cues.js?v=2';
+import {quote} from './engine.js?v=walls1';
+import {partyOf} from './calibrate.js?v=4';
+import {defaultRaid,raidActions,raidPhase,resolveTwenty} from './raid-cues.js?v=3';
 
 const flasks=new Set([13510,13511,13512,13513,274273,274274,274275,274276]);
 const foods=new Set([249870,250081,13933,250071,250070,250068,250069,250072,250067]);
@@ -27,6 +27,7 @@ function packed(plan,slot){
 // The fixed stationary benchmark puts 20% at 192s. Never feed a previously
 // forecast kill back into the sim. The real clock still follows modeled HP.
 function scheduled(plan,i,raid,pack){
+ raid=resolveTwenty(raid,192);
  let tank=raid.opener,handoff=0;
  for(const q of raid.phases){
   if(q.tank!==tank&&q.tank>=0)handoff=q.end+q.lag;

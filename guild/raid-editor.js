@@ -1,4 +1,4 @@
-import {meleeReady,checkRaid,defaultRaid,raidWindows,raidPhase} from './raid-cues.js?v=2';
+import {meleeReady,checkRaid,defaultRaid,raidWindows,raidPhase} from './raid-cues.js?v=3';
 import {qtyIds} from './encounter.js?v=3';
 const items=[[250955,'Potion of Beast Slaying','Beast'],[13456,'Greater Frost Protection Potion','Frost'],[13444,'Major Mana Potion','Mana'],[13442,'Mighty Rage Potion','Rage']];
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -25,16 +25,18 @@ export function renderRaid(el,plan,model,disabled,change){
  const clock=t=>time(t)+wall(raid.start,t);
  const future=t=>t!=null&&model.kill!=null&&t>=model.kill;
  const rightAfter=raidWindows(raid)[raid.phases.length];
- const burnTank=model.execute==null?-1:raidPhase(raid,model.execute).tank;
+ const resolved=model.raid??raid;
+ const burnTank=model.execute==null?-1:raidPhase(resolved,model.execute).tank;
  let earlier=raid.opener;
  const phaseRows=raid.phases.map(({at,end,lag,tank},j)=>{
   const cue=end+lag,name='Squall '+(j+1),key='phase.'+j+'.';
-  const action=tank<0?'Unassigned':tank===earlier?'Hold':'Swap';
+  const holding=raid.auto20&&j>=2;
+  const action=holding?(j===2?'Hold to 20%':'HP call'):tank<0?'Unassigned':tank===earlier?'Hold':'Swap';
   earlier=tank;
   return '<tr><th scope="row">S'+(j+1)+'<small>'+action+'</small></th>'+
    '<td>'+number(key+'at',at,name+' start in seconds',1)+'</td><td>'+number(key+'end',end,name+' Smash in seconds',2)+'</td>'+
-   '<td>'+tankSelect(key+'tank',tank,'Tank after '+name)+'</td><td>'+number(key+'lag',lag,name+' pickup delay in seconds')+'</td>'+
-   '<td>'+clock(cue)+(future(cue)?'<small class="cueWarn">After kill</small>':'')+'</td><td>'+btn('dropPhase.'+j,'Remove','Remove '+name)+'</td></tr>';
+   '<td>'+(holding?esc(members[raidPhase(resolved,end).tank]?.name??'Open'):tankSelect(key+'tank',tank,'Tank after '+name))+'</td><td>'+(holding?'Auto':number(key+'lag',lag,name+' pickup delay in seconds'))+'</td>'+
+   '<td>'+(holding?(j===2?'Hold':'Check HP'):clock(cue))+(future(cue)?'<small class="cueWarn">After kill</small>':'')+'</td><td>'+btn('dropPhase.'+j,'Remove','Remove '+name)+'</td></tr>';
  }).join('');
  let warnings=0;
  const potRows=members.map((p,i)=>{
@@ -50,7 +52,7 @@ export function renderRaid(el,plan,model,disabled,change){
   const rows=list.map(({at,id},j)=>{
    const key='pot.'+i+'.'+j+'.',desc=p.name+' potion '+(j+1);
    const dynamic=at==='burn';
-   const t=dynamic?(model.execute==null||burnTank===i?null:meleeReady(raid,Math.max(model.execute,ready))):at;
+   const t=dynamic?(model.execute==null||burnTank===i?null:meleeReady(resolved,Math.max(model.execute,ready))):at;
    const delayed=dynamic&&t!=null&&t>model.execute;
    const name=items.find(x=>x[0]===id)[2];
    summary.push(name+' '+(dynamic?'at burn':time(t)));
@@ -78,7 +80,7 @@ export function renderRaid(el,plan,model,disabled,change){
   '<label>Threat lead (s)'+number('secure',raid.secure,'Threat lead after final tank change in seconds',0,60)+'</label>'+
   '<label>Repeat (s)'+number('interval',raid.interval,'Repeat interval in seconds',2)+'</label>'+
   '<label>Length (s)'+number('length',raid.length,'Repeat length in seconds',1)+'</label></div>'+
-  '<h3>Tank assignments</h3><p>Use seconds from pull. The incoming tank takes over at Smash plus the delay. Repeats keep the last tank.</p>'+
+  '<h3>Tank assignments</h3>'+(raid.auto20?'<p>Use seconds from pull. '+esc(members[raid.phases[1].tank].name)+' holds after Smash 3 until '+esc(members[raid.phases[3].tank].name)+' takes over at 20% HP (est. '+time(model.handoff)+'). Wait for Smash if moving. Editing tank assignments or delays switches to fixed pickups.</p>'+btn('manual','Use fixed pickups'):'<p>Use seconds from pull. The incoming tank takes over at Smash plus the delay. Repeats keep the last tank.</p>')+
   (phaseRows?'<div class="tablewrap"><table><thead><tr><th>Phase</th><th>Squall (s)</th><th>Smash (s)</th><th>Tank after Smash</th><th>Delay (s)</th><th>Pickup</th><th></th></tr></thead><tbody>'+phaseRows+'</tbody></table></div>':'')+
   '<div class="group">'+btn('addPhase','Add Squall')+btn('resetPhase','Reset phases')+'<span>'+(rightAfter?'Next repeat at '+time(rightAfter.at):'No repeats within 10 minutes')+'</span></div>'+
   '<h3>Potions</h3><p>Negative seconds are pre-pots. All potions share a 120-second cooldown per player. Changes here update the timeline. Update shopping separately for any shortages.</p>'+
@@ -117,13 +119,15 @@ export function renderRaid(el,plan,model,disabled,change){
   if(!act)return;
   const [kind,index,row]=act.split('.');
   commit((r,draft)=>{
-   if(kind==='addPhase'){
+   if(kind==='manual'){r.phases=structuredClone(resolved.phases);delete r.auto20}
+   else if(kind==='addPhase'){
     const last=r.phases.at(-1);
     const at=last?last.at+r.interval:draft.c.first;
     r.phases.push({at,end:at+r.length,lag:0,tank:last?.tank??r.opener});
    }else if(kind==='dropPhase')r.phases.splice(+index,1);
    else if(kind==='resetPhase'){
-    const initial=defaultRaid({...draft,c:{...draft.c,first:37}});
+    const initial=defaultRaid({...draft,c:{...draft.c,first:41,strategy:'wall20'}});
+    r.auto20=!!initial.auto20;
     Object.assign(r,{phases:initial.phases,interval:51,length:11,opener:initial.opener,secure:3});
    }else if(kind==='dropPot')r.potions[index].splice(+row,1);
    else if(kind==='resetPot')r.potions[index]=defaultRaid(draft).potions[index];

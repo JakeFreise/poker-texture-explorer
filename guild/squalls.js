@@ -1,5 +1,5 @@
 import {kills} from './squall-sample.js?v=1';
-import {defaultRaid} from './raid-cues.js?v=1';
+import {defaultRaid} from './raid-cues.js?v=3';
 
 export {kills};
 export const recent=kills.filter(k=>k.hp===533);
@@ -22,6 +22,7 @@ export function setupSeven(plan,fit){
  plan.fit={...fit,study:studyIds[0],temporal:true};
  plan.autoSim=true;
  plan.c.first=Math.round(timing.first);
+ plan.c.strategy='wall20';
  return plan;
 }
 // Apply only the selected timestamps. Do not copy someone else's assignments,

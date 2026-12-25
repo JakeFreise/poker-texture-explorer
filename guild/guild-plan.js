@@ -1,9 +1,9 @@
-import {kills} from './squalls.js?v=2';
-import {defaultRaid,checkRaid,raidActions} from './raid-cues.js?v=2';
-import {newFit,validateFit,forecast,setSim,partyOf,dutyOf} from './calibrate.js?v=3';
+import {kills} from './squalls.js?v=3';
+import {defaultRaid,checkRaid,raidActions} from './raid-cues.js?v=3';
+import {newFit,validateFit,forecast,setSim,partyOf,dutyOf} from './calibrate.js?v=4';
 import {snapshot} from './encounter.js?v=3';
 
-import {defaults,validated,people,maxTime} from './projection.js?v=1';
+import {defaults,validated,people,maxTime} from './projection.js?v=2';
 import {makeScript,validateScript,align} from './encounter.js?v=3';
 const norm=n=>String(n).normalize('NFC').toLowerCase().replace(/\s+|-/g,'');
 export function seven(c=defaults(),script=makeScript()){

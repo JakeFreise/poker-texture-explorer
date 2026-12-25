@@ -1,19 +1,21 @@
-import {renderSwaps} from './swaps.js?v=1';
-import {renderCurves} from './curve-view.js?v=1';
-import {setupSeven} from './squalls.js?v=2';
-import {renderSqualls} from './squall-view.js?v=2';
-import {defaultRaid,raidWindows,raidPhase} from './raid-cues.js?v=1';
-import {mountSims,enabled,refreshTeam,previewKit} from './auto-sim.js?v=3';
+import {tankStatus} from './tank-plan.js?v=1';
+import {defaults} from './projection.js?v=2';
+import {renderSwaps} from './swaps.js?v=2';
+import {renderCurves} from './curve-view.js?v=2';
+import {setupSeven} from './squalls.js?v=3';
+import {renderSqualls} from './squall-view.js?v=3';
+import {defaultRaid,raidWindows,raidPhase} from './raid-cues.js?v=3';
+import {mountSims,enabled,refreshTeam,previewKit} from './auto-sim.js?v=4';
 import {cached} from './sync.js?v=pull5';
-import {running,renderSheet} from './run-sheet.js?v=2';
+import {running,renderSheet} from './run-sheet.js?v=3';
 import {fetchTeam,mountLoadout} from './loadout.js?v=2';
-import {renderForecast} from './forecast-view.js?v=4';
-import {renderRaid} from './raid-editor.js?v=2';
+import {renderForecast} from './forecast-view.js?v=5';
+import {renderRaid} from './raid-editor.js?v=3';
 import {renderPairs} from './pairing.js?v=4';
-import {newFit,sum,dutyOf,simFor} from './calibrate.js?v=3';
-import {people} from './projection.js?v=1';
+import {newFit,sum,dutyOf,simFor} from './calibrate.js?v=4';
+import {people} from './projection.js?v=2';
 import {makeTimeline} from './report.js?v=4';
-import {seven,checkPlan,combine,fromPull,foundry,guildModel,removeMember,applyBuilds} from './guild-plan.js?v=5';
+import {seven,checkPlan,combine,fromPull,foundry,guildModel,removeMember,applyBuilds} from './guild-plan.js?v=6';
 import {createLogReader} from './chill-log.js?v=4';
 import * as wcl from './wcl.js?v=2';
 const $=id=>document.getElementById(id);
@@ -23,7 +25,7 @@ const num=v=>v==null?'—':Math.round(v).toLocaleString('en-US');
 const opt=(v,t,s=false)=>new Option(t,v,s,s);
 const main=document.querySelector('main'),report=$('report');
 document.title='Guild planner · Chillhowl | blob.ink';
-document.querySelector('nav div').innerHTML='<a href="./">Shopping</a><a href="clock.html?rev=9">Original clock</a><a href="damage.html">Seven-player sim</a>';
+document.querySelector('nav div').innerHTML='<a href="./">Shopping</a><a href="clock.html?rev=10">Raid clock</a><a href="damage.html">Seven-player sim</a>';
 const css=document.createElement('link');css.rel='stylesheet';css.href='guild.css?v=2';document.head.append(css);
 report.querySelector('#script').remove();
 report.querySelector('.controls .group').insertAdjacentHTML('beforeend','<select id="rosterView" aria-label="Timeline rosters"><option value="both">Both rosters</option><option value="live">Pull roster</option><option value="plan">Planned roster</option></select>');
@@ -43,7 +45,7 @@ main.innerHTML='<section class="hero"><div class="eyebrow">BARROW DEEPS &nbsp; /
 '<p id="authState"></p><div id="signin"><p>Register a <b>public client</b> with the <a href="https://www.archon.gg/wow-forever/articles/help/api-documentation" target="_blank" rel="noreferrer">Warcraft Logs API</a>. Set its redirect URI to <code id="callback"></code>. Only enter a public client ID. Never enter a secret or token.</p>'+
 '<div class="group"><input autocomplete="off" id="publicId" placeholder="Public client ID" aria-label="Public client ID"><button id="connect">Connect Warcraft Logs</button></div><p>Sign-in opens Warcraft Logs and returns to this page. Access stays in this tab. Save any open plan first.</p></div><button id="disconnect" hidden>Disconnect</button></details>'+
 '<p id="message" role="status"></p>'+
-'<div class="between current"><div><b id="planLabel"></b><small id="planSub"></small></div><div class="group"><button id="pin">Lock plan</button><button id="defaultPlan">Original seven</button><button id="latest">My sim plan</button><button id="blank">New plan</button></div></div>'+
+'<div class="between current"><div><b id="planLabel"></b><small id="planSub"></small></div><div class="group"><button id="pin">Lock plan</button><button id="defaultPlan">Seven · 20% swap</button><button id="latest">My sim plan</button><button id="blank">New plan</button></div></div>'+
 '<div class="group jumpbar"><button data-panel="damageCurves">Damage curves</button><button data-panel="swaps">Tank swaps</button><button data-panel="squalls">Squalls</button><button data-panel="builds">Player builds</button><button data-panel="lab">Groups &amp; DPS</button><button data-panel="raidSettings">Tanks &amp; potions</button><button data-panel="editor">Roster &amp; events</button><button data-panel="pairs">Log calibration</button><button data-panel="sheet">Run sheet</button><a href="#report">Timeline</a></div>'+
 '<div id="autosim"></div><section class="card lab" id="damageCurves"></section><section id="swaps" class="card lab"></section><section id="squalls" class="card lab"></section><div id="builds"></div><p id="buildStatus" role="status"></p><div id="raidSettings" class="card raidEditor"></div>'+
 '<section class="card" id="editor" hidden><div class="between"><h2>Planned roster</h2><button id="closeEditor">Close editor</button></div><p>Plan DPS edits switch back to manual mode. Use Groups &amp; DPS for simulated rates. Roster edits stay separate from the guild shopping list. Save a named plan to keep it in this browser and download a copy.</p>'+
@@ -64,7 +66,7 @@ $('anchor').replaceWith(report);
 // The end button from the shared report and the sim-plan button have distinct IDs.
 report.querySelector('.scrub button').id='goEnd';
 $('callback').textContent=location.origin+location.pathname;
-let plan=seven(),lock=false,pull=null,attempts=[],who=-1,model,mix,a=0,b=240,position=240,follow=true,modified=false,serial=0;
+let plan=seven(defaults('wall20')),lock=false,pull=null,attempts=[],who=-1,model,mix,a=0,b=240,position=240,follow=true,modified=false,serial=0;
 const say=s=>$('message').textContent=s;
 const tell=e=>say(e.message||String(e));
 const ctrl=(id,fn)=>$(id).onclick=async()=>{try{await fn()}catch(e){tell(e)}};
@@ -132,6 +134,7 @@ const sims=mountSims($('autosim'),{current:()=>({plan,frozen:lock||!!pull}),rend
  $('squalls').setAttribute('aria-busy',String(busy));
  $('damageCurves').setAttribute('aria-busy',String(busy));
  $('swaps').setAttribute('aria-busy',String(busy));
+ $('sheet').setAttribute('aria-busy',String(busy));
  $('importLog').disabled=busy;
  $('lab').setAttribute('aria-busy',String(busy));
  if(busy)buildUI.waiting();
@@ -270,7 +273,7 @@ function metric(which,t){
  return (n-(prev?mix.values(series,prev,who):0))/(mode()==='rate'?Math.min(10,t)||1:1);
 }
 function draw(){
- const windows=raidWindows(plan.raid??defaultRaid(plan));
+ const windows=raidWindows(model.raid);
  const times={c:plan.c,model,pull,windows,windowEnd:Math.min(600,Math.max(240,Math.ceil(pull?.duration||0),Math.ceil(model.kill??600),Math.ceil(plan.marks.reduce((m,x)=>Math.max(m,x.t),0))))};
  [a,b]=engine.bounds(times);
  position=Math.max(a,Math.min(b,follow?Math.ceil(pull?.duration??model.kill??b):position));
@@ -318,8 +321,8 @@ function draw(){
 function cursor(){
  engine.cursor(position);$('moment').textContent=clock(position);$('cursor').value=position;
  const actual=metric('real',position),target=metric('plan',position);
- const moment=raidPhase(plan.raid??defaultRaid(plan),position);
- const bossState=model.kill!=null&&position>=model.kill?'Modeled kill':(moment.out?'Squall · ':'')+(plan.members[moment.tank]?.name||'Unassigned')+' tanks';
+ const moment=raidPhase(model.raid,position);
+ const bossState=model.kill!=null&&position>=model.kill?'Modeled kill':(moment.out?'Squall · ':'')+(tankStatus(model.defense,position,plan.members.map(m=>m.name))||(plan.members[moment.tank]?.name||'Unassigned')+' tanks');
  const bossHP=Math.max(0,100*(1-sum(model.rows[position])/plan.c.hp)).toFixed(1);
  $('readout').textContent=(who===-1?'Raid':mix.people[who].alias)+' · '+$('mode').selectedOptions[0].text+' · '+(target!=null?'Plan '+num(target)+'  ':'')+(actual!=null?'Pull '+num(actual):pull?.castOnly&&mode()!=='activity'?'Pull damage unavailable':pull&&position>pull.duration?'After pull end':'')+' · Plan HP '+bossHP+'% · '+bossState;
 }
@@ -506,7 +509,7 @@ async function start(){
  }
  authUI();
  const example=new URLSearchParams(location.search).get('guild')==='foundry'&&!returning;
- const saved=!example&&savedPlan();
+ const saved=!example&&params.get('rotation')!=='wall20'&&savedPlan();
  if(saved){plan=saved.plan;lock=saved.locked}
  const workspace=route.get('guild');
  if(!returning&&!lock&&!saved&&(workspace==='forecast'||buildIndex>=0)){
@@ -520,8 +523,13 @@ async function start(){
  if(!returning&&!lock&&enabled(plan))syncTeam(true);
  if(buildIndex>=0)$('builds').scrollIntoView({block:'start'});
  if(location.hash==='#curves'||location.hash==='#damageCurves')$('damageCurves').scrollIntoView({block:'start'});
+ if(location.hash==='#sheet'){
+  $('sheet').querySelector('details').open=true;
+  $('sheet').scrollIntoView({block:'start'});
+ }
  if(location.hash==='#swaps')$('swaps').scrollIntoView({block:'start'});
  if(location.hash==='#squalls')$('squalls').scrollIntoView({block:'start'});
+ if(location.hash==='#report')$('report').scrollIntoView({block:'start'});
  if(workspace==='forecast'&&location.hash==='#pairs'){$('pairs').querySelector('[data-fold=example]').open=true;$('pairs').scrollIntoView({block:'start'})}
 }
 start().catch(tell);

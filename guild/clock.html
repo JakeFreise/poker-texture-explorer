@@ -57,6 +57,12 @@ input[type=checkbox]{width:20px;height:20px;margin:0;cursor:pointer}
 #track .axis span:first-child{transform:none}
 #track .axis span:last-child{transform:translateX(-100%)}
 #track .tank{height:39px}
+#guardPlan{margin:14px 0 18px}
+#guardPlan p{font-size:1rem;color:#c6d9e9}
+#guardPlan summary{padding:7px 0}
+#guardPlan details{background:none;border:0;padding:0}
+#track .lane .guardBar{height:10px;border-radius:2px}
+#track .name{white-space:nowrap}
 #track .tank b{position:absolute;background:var(--bc);color:var(--bg);text-align:center;line-height:39px;font-size:17px;white-space:nowrap;overflow:hidden}
 #track .tank .out{background:repeating-linear-gradient(-58deg,#39546c,#39546c 3px,#1d374a 3px,#1d374a 8px);height:100%}
 #track .lane .dash{position:absolute;height:100%;background:var(--bc)}
@@ -344,14 +350,14 @@ nav .brand img{margin-right:9px}nav .brand span{color:#f4ce86}
 #pickMark{background:var(--prot);color:var(--bg)}
 #pickStatus{font-size:14px;color:var(--prot)}
 @media(max-width:610px){#pullJobs p{display:block}#pullJobs b{display:block;margin-bottom:3px}}
-</style><link rel="icon" href="logo.svg"><link rel="stylesheet" href="./macros.css?v=pull5">
+</style><link rel="stylesheet" href="./tank-plan.css?v=1"><link rel="icon" href="logo.svg"><link rel="stylesheet" href="./macros.css?v=pull5">
 </head>
 <body>
 <nav aria-label="Guild tools"><div class="inside">
 <a class="brand" href="https://blob.ink/"><img src="logo.svg" alt="" width="29" height="33">blob<span>.</span>ink</a><a data-shop href="./">Shopping list</a><a id="matrixLink" href="./?view=matrix">Raid matrix</a><span aria-current="page">Raid clock</span>
 </div></nav>
 <main>
-<header><p class="micro">Barrow Deeps &nbsp; / &nbsp; 7 players &nbsp; / &nbsp; 4:00 target</p><h1>Chillhowl <span>Raid timeline</span></h1></header>
+<header><p class="micro">Barrow Deeps &nbsp; / &nbsp; 7 players &nbsp; / &nbsp; 4:00 rehearsal</p><h1>Chillhowl <span>Raid timeline</span></h1></header>
 <div class="controls" id="filters">
 <label>View <select id="role" aria-label="Raid or player view"></select></label>
 <label><span id="applyto">Set raid</span><select id="bracket" aria-label="Consumable bracket"></select></label>
@@ -388,7 +394,7 @@ nav .brand img{margin-right:9px}nav .brand span{color:#f4ce86}
 <p><b>Fury healing</b> &nbsp; <span id="furyNote"></span> Gore Drinker needs melee attacks.</p>
 <p><b>On Frigid Squall</b> &nbsp; Bongclam switches to Frost Resistance Aura for the pull-in, Blizzard ticks and Furious Smash. Run beyond 20 yards from Chillhowl. Stay more than 5 yards apart. Wait for Smash to land. Ruth checks the priests and incoming tank after the boss moves, then recenters the totem if needed. Keep Frost Aura up until coverage returns.</p>
 <p><b>During melee</b> &nbsp; Devotion grants 735 armor to Bongclam’s party within 30 yards. Both frost sources reach the whole raid within 30 yards of their respective centers. Avoid Searing and moving the frost totem away from the fight.</p>
-<p><b>After Squall 4</b> &nbsp; Save Judgement. Equip shield, activate Righteous Fury and prepare Seal of Fury during the run-out. After Smash, judge within 10 yards. The taunt lasts 3s. Confirm threat after it ends and check totem coverage before restoring Devotion. Maintain Seal of Fury past 3:40, 30s after the planned prep. The aura and seal each use a 1.5s global cooldown. Judgement is off it.</p>
+<p><b>20% handoff</b> &nbsp; Theythem stays after Smash 3. At the second Shield Wall, Bongclam prepares a shield, Righteous Fury and Seal of Fury. Judge within 10 yards at 20% HP. Wait for Smash if moving. Confirm threat after 3s. If Judgement misses, Theythem holds and the warriors wait.</p>
 <p><b>Bongclam</b> &nbsp; Might on the five melee. Wisdom on Tabbi and Ronnie. Mana Well still benefits Bongclam and Ruth. Fish Bowl replaces the need for Kings here. A Lodestone would overlap Might. A Sharpening Wheel would overlap Strength of Earth. Stones are a Sweat Lord upgrade.</p>
 <p><b>Ruth</b> &nbsp; Use Strength of Earth, Windfury, Mana Spring and Frost Resistance Totem. Check range after every move. Rank IV Strength of Earth gives +42 Strength to the raid within 30 yards. Stoneskin reduces physical hits by 30 for the party only. It does nothing for Rime Slam.</p>
 <div class="row actions"><button id="copyCamp">Copy camp and groups</button><button id="clearCamp">Clear assignments</button><span role="status" id="campStatus"></span></div>
@@ -407,6 +413,7 @@ nav .brand img{margin-right:9px}nav .brand span{color:#f4ce86}
 </div>
 <div class="controls" id="controlsClock"><div class="row"><button class="main" id="play">Start pull</button><button id="prep">Start at −3:00</button><button id="reset">Reset</button></div>
 <div class="row"><button id="back" aria-label="Previous cue">Previous</button><button id="forward" aria-label="Next cue">Next</button></div></div>
+<div id="guardNow" class="guardLive" aria-live="off"></div>
 <div id="goBox"><strong id="goState" aria-live="polite">HOLD BURST</strong><span id="goText"></span>
 <span id="pickStatus" hidden></span><button id="pickMark" type="button" disabled>Mark pickup</button><button id="pickUndo" type="button" hidden>Undo pickup</button>
 <button id="goMark" disabled>Confirm GO</button><button id="goDelay">Delay GO</button><button id="goUndo" hidden>Undo GO</button></div>
@@ -428,6 +435,7 @@ nav .brand img{margin-right:9px}nav .brand span{color:#f4ce86}
 <div id="settings">
 <label>First Squall <select id="s1"></select></label><button type="button" id="sync" disabled>Mark Squall 1</button><span id="hint">Recent median 0:41. Mark at 0:31–0:46 to shift later boss cues. Squall timing does not move potion reminders.</span>
 </div>
+<section id="guardPlan" aria-label="Estimated Bitter Cold stacks and Shield Walls"></section>
 <div id="track" role="img" aria-label="Combat timer with tank assignments, Squalls, planned Oil of Immolation and Juju Flurry durations, and potion cooldowns"></div>
 <section id="potionOrder" aria-label="Potion cooldowns">
 <h3>Potion timeline <span>One cooldown per player · 2 min after each actual drink</span></h3>
@@ -435,27 +443,27 @@ nav .brand img{margin-right:9px}nav .brand span{color:#f4ce86}
 <p id="potionHelp"></p>
 </section>
 <section id="hpPlan" aria-label="Chillhowl health forecast">
-<div class="hpTop"><b>Boss HP at each Squall · simple pace</b><span class="micro">Estimate only</span></div>
+<div class="hpTop"><b>Boss HP at each Squall</b><span class="micro">Estimate only</span></div>
 <div id="hpPhases"></div>
 <p id="hpRead"></p>
-<p>This clock uses the selected finish time. <a style="color:var(--frost);font-weight:700" href="damage.html?guild=forecast#squalls">See the seven-player DPS forecast with logged Squalls</a></p>
+<p>The default uses our seven-player sim snapshot. Change pace below to rehearse other timings. <a style="color:var(--frost);font-weight:700" href="damage.html?guild=forecast#squalls">See the seven-player DPS forecast with logged Squalls</a></p>
 <a style="color:var(--frost);font-weight:700" id="damageLink" href="damage.html" target="_blank" rel="noopener">Damage timeline · carry kits, GO and Squall 1 to the pull comparison ↗</a>
 <details id="hpModel"><summary>Adjust pace or enter observed HP</summary>
 <div class="hpInputs">
-<label>Target kill <select id="finishPlan"><option value="210">3:30</option><option value="225">3:45</option><option selected value="240">4:00</option><option value="255">4:15</option><option value="270">4:30</option></select></label>
+<label>Pace <select id="finishPlan"><option selected value="0">Guild forecast · 100</option><option value="-1">Guild forecast · 500</option><option value="210">3:30</option><option value="225">3:45</option><option value="240">4:00</option><option value="255">4:15</option><option value="270">4:30</option></select></label>
 <label>Raid DPS below 20% <select id="execPlan"><option value="0">No increase</option><option value="0.15">+15%</option><option selected value="0.25">+25%</option><option value="0.4">+40%</option></select></label>
 <label>Observed at <select id="hpSquall"><option value="0">Squall 1 start</option><option value="1">Squall 2 start</option><option value="2">Squall 3 start</option><option value="3">Squall 4 start</option></select></label>
 <label>HP % <input id="seenHp" type="number" min="1" max="99" step="1" placeholder="1–99" inputmode="numeric"></label>
 <button id="hpClear" type="button">Clear observation</button>
 </div>
 <p id="modelHelp"></p>
-<p>Enter the boss HP you see when a Squall begins to recalibrate the forecast. This overwrites the target pace only. It never calls Execute or changes the timer. Use actual casts and your threat meter in combat.</p>
+<p>Enter the boss HP you see when a Squall begins to recalibrate the forecast. This updates the expected stacks, Wall and pickup cues. Confirm the actual 20% call and threat manually. Use actual casts and your threat meter in combat.</p>
 <p><a href="https://wowforeverprogress.com/en/raids/barrow-deeps/chillhowl/tactics" target="_blank" rel="noopener">14-kill timing sample ↗</a> · The HP percentages are projections for this group. No live combat log is connected.</p>
 </details>
 </section>
 
-<p id="legend"><b>Bongclam</b> &nbsp; Gold for Devotion in melee. Blue for Frost Resistance from Squall through Smash. Follow the cast. If the totem loses coverage, hold Frost Aura until Ruth restores it. After Smash 4, taunt first.</p>
-<div class="warning"><b>Smash 4 · Taunt first.</b> Bongclam judges Seal of Fury within 10 yd. Check threat after the 3s taunt expires. Once secure, he uses his packed Immolation oil and Flurry. If he misses, Jaketroll holds. <b>Warriors hold Mighty Rage</b> until Bongclam has threat, Chillhowl is at ≤20% and the potion cooldown has cleared. In Battle or Berserker Stance, spend pooled rage, drink at ≤25 rage, then Execute.</div>
+<p id="legend"><b>Bongclam</b> &nbsp; Gold for Devotion in melee. Blue for Frost Resistance from Squall through Smash. Follow the cast. If the totem loses coverage, hold Frost Aura until Ruth restores it. Bongclam takes over at 20% in melee.</p>
+<div class="warning"><b>20% HP · Taunt in melee.</b> Bongclam judges Seal of Fury within 10 yd. Check threat after the 3s taunt expires. Once secure, he uses his packed Immolation oil and Flurry. If he misses, Theythem holds. <b>Warriors hold Mighty Rage</b> until Bongclam has threat, Chillhowl is at ≤20% and the potion cooldown has cleared. In Battle or Berserker Stance, spend pooled rage, drink at ≤25 rage, then Execute.</div>
 <section id="notes" hidden></section>
 <p id="bag"></p>
 <details id="loadout"><summary id="baglabel">Consumables and cooldowns</summary>
@@ -484,8 +492,8 @@ nav .brand img{margin-right:9px}nav .brand span{color:#f4ce86}
 <p><b>Next melee swing</b> &nbsp; Watch Chillhowl’s swing timer in game. Press <a href="https://www.wowhead.com/forever/spell=2565/shield-block">Shield Block</a> manually once you have 10 rage, before the swing you want to cover. It’s off the global cooldown. If the hit is close and you have less than 22 rage after Sunder, hold Heroic Strike for now.</p>
 <p><b>Tabbi</b> &nbsp; Pause the <a href="https://www.wowhead.com/forever/guide/classes/priest/shadow/rotation-cooldowns-pve-dps">Shadow combo</a> for Fade when Jake picks up. Shadow Word: Death can cost 30% of max HP. Skip it if unsafe. Resume only with a safe threat margin.</p>
 <p><b>Deceit and threat</b> &nbsp; Rehearse the order and follow the boss in combat. If the clone fails, cancel early DPS and build threat normally. Jake charges and places Deceit, presses Prep, then repeats Swap at the clone. Mark pickup when Jake takes over. This moves the next global and threat check on this clock. Pickup takes priority over five stacks and over finishing Tabbi’s combo. A 3s Taunt can mask a weak lead. Fade temporarily lowers Tabbi’s threat for 10s. It gives none to Jaketroll. Do not assume Taunt copies Tabbi’s threat while Chillhowl is chasing the clone. Confirm GO only when Jaketroll calls it after checking threat. Delay GO moves DPS items without moving potion cooldowns or Squalls. This clock cannot read the game or broadcast calls.</p>
-<p>This is a rehearsal clock for one seven-player group. It cannot read boss HP, a taunt or your cooldowns. After Smash 4, confirm those checks locally as they happen. Four minutes is a target. A first Squall near 0:37, a 51-second cycle and an 11-second run-out give four expected handoffs or returns. Keep moving out past 20 yards through every Smash. Stay more than 5 yards apart, dodge snowballs and move the boss off the ice. Bitter Cold stacks stay through swaps.</p>
-<p>Ronnie covers the incoming tank before Smash ends. The next Rime Slam can be about two seconds later. Bongclam needs tank-capable gear from the start, mana for Righteous Fury and Seal of Fury, and a shield ready. Test the handoff first. If the boss reaches 20% early, the Fury warriors can Execute while Jaketroll holds. If the fight runs long, keep responding to Squalls.</p>
+<p>This is a rehearsal clock for one seven-player group. It cannot read boss HP, a taunt or your cooldowns. Confirm actual 20% HP, Judgement and threat in order. Four minutes is a target. A first Squall near 0:41, a 51-second cycle and an 11-second run-out give four expected handoffs or returns. Keep moving out past 20 yards through every Smash. Stay more than 5 yards apart, dodge snowballs and move the boss off the ice. Bitter Cold stacks stay through swaps.</p>
+<p>Ronnie covers the incoming tank before Smash ends. The next Rime Slam can be about two seconds later. Bongclam needs tank-capable gear from the start, mana for Righteous Fury and Seal of Fury, and a shield ready. Test the handoff first. Wait for confirmed threat before all three warriors Execute. If the fight runs long, keep responding to Squalls.</p>
 <p>The five melee are all three warriors, Bongclam and Ruth. All five prepot Beast Slaying at −2:50, even at Bare Minimum. Skip it if late. Bare Minimum uses only the last Flurry. Team Player uses five oils. Sweat Lord uses five more. Each Oil of Immolation lasts 15 seconds within 5 yards. Delay a refresh until the old oil expires. Skip a refresh if leaving melee. Juju Flurry lasts 20 seconds on a one-minute item cooldown. If a scheduled use is late, follow the item cooldown and save the last use for the burn. Unmarked potion calls assume the previous dose was taken on time. If Beast Slaying would block the frost prepot, skip Beast. Use frost instead of Rage if survival demands it.</p>
 <p>See <a href="https://www.wowhead.com/forever/spell=10293/devotion-aura">Devotion Aura</a>, <a href="https://www.wowhead.com/forever/spell=1311656/seal-of-fury">Seal of Fury</a>, <a href="https://www.wowhead.com/forever/spell=20271/judgement">Judgement</a>, <a href="https://www.wowhead.com/forever/spell=15286/vampiric-embrace">Vampiric Embrace</a>, <a href="https://news.blizzard.com/en-us/article/24301516/gather-around-the-campfire-in-world-of-warcraft-forever">camp buffs</a>, <a href="https://www.wowhead.com/forever/guide/camping-overview-unlock-rewards">features</a>, <a href="https://www.wowhead.com/forever/spell=19898/frost-resistance-aura">Frost Resistance Aura</a>, <a href="https://www.wowhead.com/forever/spell=10479/frost-resistance-totem">Frost Resistance Totem</a>, <a href="https://www.wowhead.com/forever/spell=10442/strength-of-earth-totem">Strength of Earth</a>, <a href="https://www.wowhead.com/forever/spell=10408/stoneskin-totem">Stoneskin</a> and <a href="https://www.wowhead.com/forever/spell=1302623/rime-slam">Rime Slam</a>. <a href="https://wowcalc.net/en/forever/guides/resistance/frost">WoWCalc</a> and <a href="https://kovarel.com/wow-forever/tools/raid-planner">Kovarel</a> give different expectations for stacking. Test the character sheet with both buffs before counting more than 60.</p>
 <p>Timing references include <a href="https://pullplan.net/barrow-deeps/chillhowl.html">PullPlan</a> and <a href="https://www.revenantwow.com/raid-strats.html">Revenant</a>. See <a href="https://www.wowhead.com/forever/guide/consumables-elixirs-stacking-overview-guide">shared cooldowns</a>, <a href="https://www.wowhead.com/forever/item=8956/oil-of-immolation">Immolation</a>, <a href="https://www.wowhead.com/forever/item=12450/juju-flurry">Flurry</a>, <a href="https://www.wowhead.com/forever/quest=4805/ice-thistle-eko">Escape</a>, <a href="https://www.wowhead.com/forever/spell=20662/execute">Execute</a> and <a href="https://news.blizzard.com/en-gb/article/24302099/world-of-warcraft-forever-class-deep-dives-paladin">Paladin taunt</a>.</p>
@@ -499,9 +507,13 @@ import {openingCalls,openingPost,openingSummary,roleNotes,shadow,direct} from '.
 import {potionPlan,manaTimes} from './slots.js?v=pull5';
 const useDeceit=document.getElementById('useDeceit');
 const byId=id=>document.getElementById(id);
-const kit={"brackets":["Bare Minimum","Team Player","Sweat Lord"],"steps":[[{"g":0,"id":13456,"key":"F","name":"Greater Frost Protection Potion","n":[3,3,3,3,3,2,2],"dur":"≤2m","cd":"2m","tip":"Priests at −1:00 for icicles. Melee at −0:45 and 1:15 for Squall ticks. Bongclam and Ruth again at 3:15.","personal":false,"optional":false,"eko":"","tips":["−0:45 and 1:15 for Squall ticks. Third is a spare. Save the final cooldown for Rage if safe.","−0:45 and 1:15 for Squall ticks. Third is a spare. Save the final cooldown for Rage if safe.","−0:45 and 1:15 for Squall ticks. Third is a spare. Save the final cooldown for Rage if safe.","−0:45, 1:15 and 3:15 for Squall ticks. Keep moving.","−0:45, 1:15 and 3:15 for Squall ticks. Keep moving.","Prepot at −1:00 for icicles. Keep one emergency spare. Save both combat cooldowns for mana if safe.","Prepot at −1:00 for icicles. Keep one emergency spare. Save both combat cooldowns for mana if safe."],"cat":0},{"g":0,"id":250955,"key":"B","name":"Potion of Beast Slaying","n":[1,1,1,1,1,0,0],"dur":"5m","cd":"2m","tip":"−2:50 only. Skip if late. Ends at 2:10.","personal":false,"optional":false,"eko":"","tips":["−2:50 only. Skip if late. Ends at 2:10.","−2:50 only. Skip if late. Ends at 2:10.","−2:50 only. Skip if late. Ends at 2:10.","−2:50 only. Skip if late. Ends at 2:10.","−2:50 only. Skip if late. Ends at 2:10.","",""],"cat":0},{"g":0,"id":13444,"key":"P","name":"Major Mana Potion","n":[0,0,0,0,0,2,2],"dur":"Instant","cd":"2m","tip":"Tabbi and Ronnie each check at 1:00 and 3:00. Drink if down 2,250+ mana. Wait 2 min from your own last dose.","personal":false,"optional":false,"eko":"","tips":["","","","","","Check at 1:00 and 3:00 if down 2,250+ mana. Wait 2 min after your actual first dose.","Check at 1:00 and 3:00 if down 2,250+ mana. Wait 2 min after your actual first dose."],"cat":0},{"g":0,"id":12457,"key":"","name":"Juju Chill","n":[1,1,1,1,1,1,1],"dur":"10m","cd":"1m","tip":"+15 frost resistance. Chillwind E’ko.","personal":true,"optional":false,"eko":"Chillwind","tips":["+15 frost resist. Carry Cache of Mau’ari.","+15 frost resist. Carry Cache of Mau’ari.","+15 frost resist. Carry Cache of Mau’ari.","+15 frost resist. Carry Cache of Mau’ari.","+15 frost resist. Carry Cache of Mau’ari.","+15 frost resist. Carry Cache of Mau’ari.","+15 frost resist. Carry Cache of Mau’ari."],"cat":1},{"g":0,"id":14530,"key":"D","name":"Heavy Runecloth Bandage","n":[2,2,2,2,2,2,2],"dur":"8s","cd":"1m¹","tip":"Channel when safe. First Aid 225.","personal":false,"optional":false,"eko":"","tips":["Channel when safe. First Aid 225.","Channel when safe. First Aid 225.","Channel when safe. First Aid 225.","Channel when safe. First Aid 225.","Channel when safe. First Aid 225.","Channel when safe. First Aid 225.","Channel when safe. First Aid 225."],"cat":0},{"g":0,"id":250329,"key":"","name":"Elixir of the Phalanx","n":[1,1,1,1,1,1,1],"dur":"1h","cd":"3s","tip":"+400 HP and +500 armor.","personal":false,"optional":false,"eko":"","tips":["+400 HP and +500 armor.","+400 HP and +500 armor.","+400 HP and +500 armor.","+400 HP and +500 armor.","+400 HP and +500 armor.","+400 HP and +500 armor.","+400 HP and +500 armor."],"cat":2},{"g":0,"id":3826,"key":"","name":"Troll's Blood Elixir","n":[1,1,1,1,1,1,1],"dur":"1h","cd":"3s","tip":"+12 health every 5 seconds.","personal":false,"optional":false,"eko":"","tips":["+12 health every 5 seconds.","+12 health every 5 seconds.","+12 health every 5 seconds.","+12 health every 5 seconds.","+12 health every 5 seconds.","+12 health every 5 seconds.","+12 health every 5 seconds."],"cat":2},{"g":0,"id":21151,"key":"","name":"Rumsey Rum Black Label","n":[1,1,1,1,1,1,1],"dur":"15m","cd":"—","tip":"+15 Stamina. Use one alcohol buff.","personal":false,"optional":false,"eko":"","tips":["+15 Stamina. Use one alcohol buff.","+15 Stamina. Use one alcohol buff.","+15 Stamina. Use one alcohol buff.","+15 Stamina. Use one alcohol buff.","+15 Stamina. Use one alcohol buff.","+15 Stamina. Use one alcohol buff.","+15 Stamina. Use one alcohol buff."],"cat":3},{"g":0,"id":250081,"key":"","name":"Clam Linguine","n":[1,0,0,0,0,0,0],"dur":"15m","cd":"—","tip":"+20 Stamina. Eat until Well Fed.","personal":false,"optional":false,"eko":"","tips":["+20 Stamina. Eat until Well Fed.","","","","","",""],"cat":3},{"g":0,"id":250071,"key":"","name":"Steaming Stag Steak","n":[0,1,1,0,1,0,0],"dur":"15m","cd":"—","tip":"+20 Strength. Eat until Well Fed.","personal":false,"optional":false,"eko":"","tips":["","+20 Strength. Eat until Well Fed.","+20 Strength. Eat until Well Fed.","","+20 Strength. Eat until Well Fed.","",""],"cat":3},{"g":0,"id":13933,"key":"","name":"Lobster Stew","n":[0,0,0,1,0,1,0],"dur":"15m","cd":"—","tip":"+28 spell damage. Eat until Well Fed.","personal":false,"optional":false,"eko":"","tips":["","","","+28 spell damage. Eat until Well Fed.","","+28 spell damage. Eat until Well Fed.",""],"cat":3},{"g":0,"id":249870,"key":"","name":"Sage's Tea","n":[0,0,0,0,0,0,1],"dur":"15m","cd":"—","tip":"+44 healing. Drink until Well Fed.","personal":false,"optional":false,"eko":"","tips":["","","","","","","+44 healing. Drink until Well Fed."],"cat":3},{"g":0,"id":13510,"key":"","name":"Flask of the Titans","n":[1,1,0,1,0,0,0],"dur":"2h","cd":"3s","tip":"+1,200 HP. One flask through death.","personal":false,"optional":false,"eko":"","tips":["+1,200 HP. One flask through death.","+1,200 HP. One flask through death.","","+1,200 HP. One flask through death.","","",""],"cat":1},{"g":0,"id":9088,"key":"","name":"Gift of Arthas","n":[1,1,0,1,0,0,0],"dur":"1h","cd":"3s","tip":"One shared debuff. Refresh on hit.","personal":false,"optional":false,"eko":"","tips":["Shared debuff. Prep before tanking.","Shared debuff. Prep before tanking.","","Shared debuff. Prep before tanking.","","",""],"cat":2},{"g":0,"id":13511,"key":"","name":"Flask of Distilled Wisdom","n":[0,0,0,0,0,0,1],"dur":"2h","cd":"3s","tip":"+2,000 max mana. Lasts through death.","personal":false,"optional":false,"eko":"","tips":["","","","","","","+2,000 max mana. Lasts through death."],"cat":1},{"g":0,"id":11951,"key":"H","name":"Whipper Root Tuber","n":[2,2,2,0,0,0,0],"dur":"Instant","cd":"2m","tip":"Heal 875–1,125 HP when needed.","personal":true,"optional":false,"eko":"","tips":["Emergency only. Shared with Healthstones.","Squall only if hurt and ready. Keep moving.","Squall only if hurt and ready. Keep moving.","","","",""],"cat":0},{"g":0,"id":12662,"key":"M","name":"Demonic Rune or Dark Rune","n":[0,0,0,2,2,2,2],"dur":"Instant","cd":"2m","tip":"Costs 600–1,000 HP. Use at safe HP.","personal":false,"optional":false,"eko":"","tips":["","","","Safe HP only. Skip before tanking.","Costs 600–1,000 HP. Use at safe HP.","Costs 600–1,000 HP. Use at safe HP.","Costs 600–1,000 HP. Use at safe HP."],"cat":0},{"g":0,"id":250341,"key":"","name":"Greater Mageblood Elixir","n":[0,0,0,1,1,1,1],"dur":"1h","cd":"3s","tip":"+20 mana every 5 seconds.","personal":false,"optional":false,"eko":"","tips":["","","","+20 mana every 5 seconds.","+20 mana every 5 seconds.","+20 mana every 5 seconds.","+20 mana every 5 seconds."],"cat":2},{"g":0,"id":250333,"key":"","name":"Greater Cleric's Elixir","n":[0,0,0,0,0,0,1],"dur":"1h","cd":"3s","tip":"+40 healing. Optional for backup healers.","personal":false,"optional":false,"eko":"","tips":["","","","","","","+40 healing."],"cat":2},{"g":0,"id":20747,"key":"","name":"Lesser Mana Oil","n":[0,0,0,0,0,0,1],"dur":"30m","cd":"—","tip":"One charge. +20 healing and +10 MP5.","personal":false,"optional":false,"eko":"","tips":["","","","","","","One charge. +20 healing and +10 MP5."],"cat":3},{"g":0,"id":20750,"key":"","name":"Wizard Oil","n":[0,0,0,1,0,1,0],"dur":"30m","cd":"—","tip":"One charge on the main weapon.","personal":false,"optional":false,"eko":"","tips":["","","","Tank 1H only. Use a separate DPS weapon.","","One charge on the main weapon.",""],"cat":3},{"g":0,"id":9264,"key":"","name":"Elixir of Shadow Power","n":[0,0,0,0,0,1,0],"dur":"1h","cd":"3s","tip":"+40 Shadow damage.","personal":false,"optional":false,"eko":"","tips":["","","","","","+40 Shadow damage.",""],"cat":2},{"g":0,"id":13452,"key":"","name":"Elixir of the Mongoose","n":[1,1,1,1,1,0,0],"dur":"1h","cd":"3s","tip":"+25 Agility and 2% crit.","personal":false,"optional":false,"eko":"","tips":["+25 Agility and 2% crit.","+25 Agility and 2% crit.","+25 Agility and 2% crit.","+25 Agility and 2% crit.","+25 Agility and 2% crit.","",""],"cat":2},{"g":0,"id":247755,"key":"","name":"Elixir of Minor Force","n":[1,1,1,1,1,0,0],"dur":"1h","cd":"3s","tip":"+1 physical damage.","personal":false,"optional":false,"eko":"","tips":["+1 physical damage.","+1 physical damage.","+1 physical damage.","+1 physical damage.","+1 physical damage.","",""],"cat":2},{"g":0,"id":13442,"key":"R","name":"Mighty Rage Potion","n":[1,1,1,0,0,0,0],"dur":"20s","cd":"2m","tip":"≤20% boss HP. Use after spending rage.","personal":false,"optional":false,"eko":"","tips":["After Bongclam confirms threat at ≤20% boss HP. Potion ready, rage ≤25.","After Bongclam confirms threat at ≤20% boss HP. Potion ready, rage ≤25.","After Bongclam confirms threat at ≤20% boss HP. Potion ready, rage ≤25.","","","",""],"cat":0},{"g":0,"id":12450,"key":"J","name":"Juju Flurry","n":[1,1,1,1,1,0,0],"dur":"20s","cd":"1m","tip":"Hold this use for the last handoff.","personal":true,"optional":false,"eko":"Frostsaber","tips":["Hold this use for the last handoff.","Hold this use for the last handoff.","Hold this use for the last handoff.","Hold this use for the last handoff.","Hold this use for the last handoff.","",""],"cat":0},{"g":0,"id":8956,"key":"O","name":"Oil of Immolation","n":[0,0,0,1,0,0,0],"dur":"15s","cd":"3s","tip":"Jaketroll at ~0:02. DPS on GO. Oil on safe returns.","personal":false,"optional":false,"eko":"","tips":["Jaketroll at ~0:02. DPS on GO. Oil on safe returns.","Jaketroll at ~0:02. DPS on GO. Oil on safe returns.","Jaketroll at ~0:02. DPS on GO. Oil on safe returns.","Jaketroll at ~0:02. DPS on GO. Oil on safe returns.","Jaketroll at ~0:02. DPS on GO. Oil on safe returns.","",""],"cat":0}],[{"g":1,"id":12451,"key":"","name":"Juju Power","n":[1,1,1,1,1,0,0],"dur":"30m","cd":"1m","tip":"+30 Strength. Winterfall E’ko.","personal":true,"optional":false,"eko":"Winterfall","tips":["Strength only. Choose one Strength buff. You may also use Juju Might or Firewater for Attack Power.","Strength only. Choose one Strength buff. You may also use Juju Might or Firewater for Attack Power.","Strength only. Choose one Strength buff. You may also use Juju Might or Firewater for Attack Power.","Strength only. Choose one Strength buff. You may also use Juju Might or Firewater for Attack Power.","Strength only. Choose one Strength buff. You may also use Juju Might or Firewater for Attack Power.","",""],"cat":1},{"g":1,"id":12820,"key":"","name":"Winterfall Firewater","n":[1,1,1,1,1,0,0],"dur":"30m","cd":"1m","tip":"+35 AP. Skip if using Juju Might.","personal":false,"optional":false,"eko":"","tips":["+35 AP. Skip if using Juju Might.","+35 AP. Skip if using Juju Might.","+35 AP. Skip if using Juju Might.","+35 AP. Skip if using Juju Might.","+35 AP. Skip if using Juju Might.","",""],"cat":1},{"g":1,"id":12450,"key":"J","name":"Juju Flurry","n":[3,3,3,3,3,0,0],"dur":"20s","cd":"1m","tip":"4 total. Open at ~0:02 for Jaketroll, on GO for DPS.","personal":true,"optional":false,"eko":"Frostsaber","tips":["4 total. Open at ~0:02 for Jaketroll, on GO for DPS.","4 total. Open at ~0:02 for Jaketroll, on GO for DPS.","4 total. Open at ~0:02 for Jaketroll, on GO for DPS.","4 total. Open at ~0:02 for Jaketroll, on GO for DPS.","4 total. Open at ~0:02 for Jaketroll, on GO for DPS.","",""],"cat":0},{"g":1,"id":8956,"key":"O","name":"Oil of Immolation","n":[5,5,5,4,5,0,0],"dur":"15s","cd":"3s","tip":"Jaketroll at ~0:02. DPS oil only on GO. Refresh on safe returns.","personal":false,"optional":false,"eko":"","tips":["Jaketroll at ~0:02. DPS on GO. Oil on safe returns.","Jaketroll at ~0:02. DPS on GO. Oil on safe returns.","Jaketroll at ~0:02. DPS on GO. Oil on safe returns.","Jaketroll at ~0:02. DPS on GO. Oil on safe returns.","Jaketroll at ~0:02. DPS on GO. Oil on safe returns.","",""],"cat":0},{"g":1,"id":12217,"key":"","name":"Dragonbreath Chili","n":[1,1,1,1,1,0,0],"dur":"10m","cd":"10s²","tip":"Use after Well Fed. Chance on melee hits.","personal":false,"optional":false,"eko":"","tips":["Use after Well Fed. Chance on melee hits.","Use after Well Fed. Chance on melee hits.","Use after Well Fed. Chance on melee hits.","Use after Well Fed. Chance on melee hits.","Use after Well Fed. Chance on melee hits.","",""],"cat":3},{"g":1,"id":13512,"key":"","name":"Flask of Supreme Power","n":[0,0,0,0,1,1,0],"dur":"2h","cd":"3s","tip":"+150 spell damage. Lasts through death.","personal":false,"optional":false,"eko":"","tips":["","","","","+150 spell damage. Lasts through death.","+150 spell damage. Lasts through death.",""],"cat":1},{"g":1,"id":13454,"key":"","name":"Greater Arcane Elixir","n":[0,0,0,1,1,1,0],"dur":"1h","cd":"3s","tip":"+35 spell damage.","personal":false,"optional":false,"eko":"","tips":["","","","+35 spell damage.","+35 spell damage.","+35 spell damage.",""],"cat":2},{"g":1,"id":21546,"key":"","name":"Elixir of Holy Power","n":[0,0,0,1,0,0,0],"dur":"1h","cd":"3s","tip":"+40 Holy damage.","personal":false,"optional":false,"eko":"","tips":["","","","+40 Holy damage.","","",""],"cat":2},{"g":1,"id":250343,"key":"","name":"Elixir of Nature Power","n":[0,0,0,0,1,0,0],"dur":"1h","cd":"3s","tip":"+40 Nature damage.","personal":false,"optional":false,"eko":"","tips":["","","","","+40 Nature damage.","",""],"cat":2},{"g":1,"id":6373,"key":"","name":"Elixir of Fire Power","n":[0,0,0,0,1,0,0],"dur":"1h","cd":"3s","tip":"+10 Fire damage.","personal":false,"optional":false,"eko":"","tips":["","","","","+10 Fire damage.","",""],"cat":2},{"g":1,"id":250348,"key":"","name":"Elixir of the Whale","n":[0,0,0,0,0,1,1],"dur":"1h","cd":"3s","tip":"+2% crit. Spirit may overlap Divine Spirit.","personal":false,"optional":false,"eko":"","tips":["","","","","","+2% crit. Spirit may overlap Divine Spirit.","+2% crit. Spirit may overlap Divine Spirit."],"cat":2}],[{"g":2,"id":12460,"key":"","name":"Juju Might","n":[1,1,1,1,1,0,0],"dur":"10m","cd":"1m","tip":"+40 AP. Replaces Winterfall Firewater.","personal":true,"optional":false,"eko":"Frostmaul","tips":["+40 AP. Replaces Winterfall Firewater.","+40 AP. Replaces Winterfall Firewater.","+40 AP. Replaces Winterfall Firewater.","+40 AP. Replaces Winterfall Firewater.","+40 AP. Replaces Winterfall Firewater.","",""],"cat":1},{"g":2,"id":8956,"key":"O","name":"Oil of Immolation","n":[5,5,5,5,5,0,0],"dur":"15s","cd":"3s","tip":"10 total. Refresh after 15s in melee.","personal":false,"optional":false,"eko":"","tips":["10 total. Refresh after 15s in melee.","10 total. Refresh after 15s in melee.","10 total. Refresh after 15s in melee.","10 total. Refresh after 15s in melee.","10 total. Refresh after 15s in melee.","",""],"cat":0},{"g":2,"id":18262,"key":"","name":"Elemental Sharpening Stone","n":[1,2,2,1,1,0,0],"dur":"30m","cd":"—","tip":"One per weapon. Never apply to a shield.","personal":false,"optional":false,"eko":"","tips":["Main hand. Add one per extra weapon.","Dual wield. Add one if tank sword differs.","Use one per weapon.","DPS weapon only. Oil the tank 1H.","DPS weapon. Keep Windfury Weapon.","",""],"cat":3},{"g":2,"id":274274,"key":"","name":"Flask of Natural Aggression","n":[0,0,1,0,0,0,0],"dur":"2h","cd":"3s","tip":"+30 Stamina and 2% crit here.","personal":false,"optional":false,"eko":"","tips":["","","+30 Stamina and 2% crit here.","","","",""],"cat":1},{"g":2,"id":11567,"key":"","name":"Crystal Spire","n":[1,1,0,1,0,0,0],"dur":"10m","cd":"5m","tip":"Use on yourself before combat.","personal":true,"optional":false,"eko":"","tips":["Use on yourself before combat.","Use on yourself before combat.","","Use on yourself before combat.","","",""],"cat":1},{"g":2,"id":11566,"key":"C","name":"Crystal Charge","n":[4,4,4,4,4,0,0],"dur":"Instant","cd":"1m","tip":"Bonus only. Within 15 yd if safe.","personal":true,"optional":true,"eko":"","tips":["Bonus only. Within 15 yd if safe.","Bonus only. Within 15 yd if safe.","Bonus only. Within 15 yd if safe.","Bonus only. Within 15 yd if safe.","Bonus only. Within 15 yd if safe.","",""],"cat":0},{"g":2,"id":12459,"key":"E","name":"Juju Escape","n":[3,3,3,3,3,3,3],"dur":"10s","cd":"1m","tip":"Test on allies first. Only if assigned.","personal":true,"optional":true,"eko":"Ice Thistle","tips":["Test on allies first. Only if assigned.","Test on allies first. Only if assigned.","Test on allies first. Only if assigned.","Test on allies first. Only if assigned.","Test on allies first. Only if assigned.","Test on allies first. Only if assigned.","Test on allies first. Only if assigned."],"cat":0},{"g":2,"id":250333,"key":"","name":"Greater Cleric's Elixir","n":[0,0,0,1,1,1,0],"dur":"1h","cd":"3s","tip":"Only for assigned backup healers.","personal":false,"optional":true,"eko":"","tips":["","","","Only for assigned backup healers.","Only for assigned backup healers.","Only for assigned backup healers.",""],"cat":2},{"g":2,"id":12458,"key":"","name":"Juju Guile","n":[0,0,0,1,1,1,1],"dur":"30m","cd":"1m","tip":"Use only if it adds Intellect with Candle.","personal":true,"optional":true,"eko":"Wildkin","tips":["","","","Use only if it adds Intellect with Candle.","Use only if it adds Intellect with Candle.","Use only if it adds Intellect with Candle.","Use only if it adds Intellect with Candle."],"cat":4},{"g":2,"id":8411,"key":"","name":"Lung Juice Cocktail","n":[1,0,0,0,0,0,0],"dur":"1h","cd":"1h","tip":"+25 Stamina. One Blasted Lands buff.","personal":true,"optional":false,"eko":"","tips":["+25 Stamina. One Blasted Lands buff.","","","","","",""],"cat":4},{"g":2,"id":8410,"key":"","name":"R.O.I.D.S.","n":[0,1,1,1,1,0,0],"dur":"1h","cd":"1h","tip":"+25 Strength. One Blasted Lands buff.","personal":true,"optional":false,"eko":"","tips":["","+25 Strength. One Blasted Lands buff.","+25 Strength. One Blasted Lands buff.","+25 Strength. One Blasted Lands buff.","+25 Strength. One Blasted Lands buff.","",""],"cat":4},{"g":2,"id":8423,"key":"","name":"Cerebral Cortex Compound","n":[0,0,0,0,0,1,0],"dur":"1h","cd":"1h","tip":"+25 Intellect. One Blasted Lands buff.","personal":true,"optional":false,"eko":"","tips":["","","","","","+25 Intellect. One Blasted Lands buff.",""],"cat":4},{"g":2,"id":8424,"key":"","name":"Gizzard Gum","n":[0,0,0,0,0,0,1],"dur":"1h","cd":"1h","tip":"+25 Spirit. One Blasted Lands buff.","personal":true,"optional":false,"eko":"","tips":["","","","","","","+25 Spirit. One Blasted Lands buff."],"cat":4}]],"quotes":[[{"dps":0},{"dps":0},{"dps":0},{"dps":0},{"dps":0},{"dps":0},{"dps":0},{"dps":0}],[{"dps":329.12738432400005},{"dps":23.470833329999998},{"dps":33.877838710000006},{"dps":35.828958330000006},{"dps":44.361581914},{"dps":80.43817204},{"dps":111.15},{"dps":0}],[{"dps":543.607423424},{"dps":44.21541666},{"dps":87.89450367},{"dps":112.18904166},{"dps":74.67945606400001},{"dps":113.47900537},{"dps":111.15},{"dps":0}]],"names":["Jaketroll","Theythem","Alpaca","Bongclam","Ruth","Tabbi","Ronnie"],"party":[1,2,2,1,1,1,1],"roles":["Protection Warrior","Fury Warrior  /  Off-tank","Fury Warrior  /  DPS","Retribution Paladin","Enhancement Shaman","Shadow Priest","Holy Priest"],"job":["Charge → Deceit → Prep → Swap on arrival. Keep the boss after Smash 1. Return after Smash 3 with defensives ready.","Charge → Bloodrage → two Sunders. Pool at five shared stacks. Shield up on Squall 2. Taunt after Smash 2. Resume DPS once Jaketroll takes over.","Charge → Bloodrage → up to three Sunders. Pool at five shared stacks. Watch threat on swaps. Execute once Chillhowl reaches 20%.","Devotion in melee. Frost Aura on Squall. After Smash 4, taunt before restoring Devotion.","−0:10 Center Frost Resistance Totem. Keep Strength of Earth, Windfury and Mana Spring up.","Start the Shadow combo on the chase. Fade on pickup. Keep Vampiric Embrace up after GO. Help Ronnie if called.","Watch both Fury warriors in Squall. Top off the incoming tank for Rime Slam."],"alt":["Carry a shield. Add a stone per extra weapon at Sweat Lord. Use tubers only for emergencies.","Carry a shield and prepare the taunt. Sweat Lord adds another stone if the tank sword differs.","Watch threat during each handoff. Save your last Flurry for the burn after Smash 4.","Use Wizard Oil on the tank 1H. Keep the DPS weapon separate. Judge Seal of Fury after Smash 4.","Keep the frost totem central. Check both priests and the incoming tank after each move.","Pack two runes. Help Ronnie if called. Use Greater Cleric’s only for assigned healing.","Sage’s Tea is your food. Skip runes when low on HP. Prioritize incoming tanks during Squall."],"short":["Prot","Fury OT","Fury DPS","Ret","Enh","Shadow","Holy"],"rotation":[[[0,"Jaketroll"],[78,"Jaketroll"],[170,"Jaketroll"]],[[10,"Jaketroll"],[99,"Theythem"],[180,"Jaketroll"]],[[20,"Jaketroll"],[109,"Theythem"],[201,"Bongclam"]],[[30,"Jaketroll"],[119,"Theythem"],[211,"Bongclam"]],[[48,"Jaketroll"],[129,"Theythem"],[221,"Bongclam"]],[[58,"Jaketroll"],[150,"Jaketroll"],[231,"Bongclam"]],[[68,"Jaketroll"],[160,"Jaketroll"]]],"groups":["Combat and recovery","Flasks, Jujus and tank buffs","Elixirs and Gift of Arthas","Food and weapon buffs","Conditional and personal buffs"]};
+const kit={"brackets":["Bare Minimum","Team Player","Sweat Lord"],"steps":[[{"g":0,"id":13456,"key":"F","name":"Greater Frost Protection Potion","n":[3,3,3,3,3,2,2],"dur":"≤2m","cd":"2m","tip":"Priests at −1:00 for icicles. Melee at −0:45 and 1:15 for Squall ticks. Bongclam and Ruth again at 3:15.","personal":false,"optional":false,"eko":"","tips":["−0:45 and 1:15 for Squall ticks. Third is a spare. Save the final cooldown for Rage if safe.","−0:45 and 1:15 for Squall ticks. Third is a spare. Save the final cooldown for Rage if safe.","−0:45 and 1:15 for Squall ticks. Third is a spare. Save the final cooldown for Rage if safe.","−0:45, 1:15 and 3:15 for Squall ticks. Keep moving.","−0:45, 1:15 and 3:15 for Squall ticks. Keep moving.","Prepot at −1:00 for icicles. Keep one emergency spare. Save both combat cooldowns for mana if safe.","Prepot at −1:00 for icicles. Keep one emergency spare. Save both combat cooldowns for mana if safe."],"cat":0},{"g":0,"id":250955,"key":"B","name":"Potion of Beast Slaying","n":[1,1,1,1,1,0,0],"dur":"5m","cd":"2m","tip":"−2:50 only. Skip if late. Ends at 2:10.","personal":false,"optional":false,"eko":"","tips":["−2:50 only. Skip if late. Ends at 2:10.","−2:50 only. Skip if late. Ends at 2:10.","−2:50 only. Skip if late. Ends at 2:10.","−2:50 only. Skip if late. Ends at 2:10.","−2:50 only. Skip if late. Ends at 2:10.","",""],"cat":0},{"g":0,"id":13444,"key":"P","name":"Major Mana Potion","n":[0,0,0,0,0,2,2],"dur":"Instant","cd":"2m","tip":"Tabbi and Ronnie each check at 1:00 and 3:00. Drink if down 2,250+ mana. Wait 2 min from your own last dose.","personal":false,"optional":false,"eko":"","tips":["","","","","","Check at 1:00 and 3:00 if down 2,250+ mana. Wait 2 min after your actual first dose.","Check at 1:00 and 3:00 if down 2,250+ mana. Wait 2 min after your actual first dose."],"cat":0},{"g":0,"id":12457,"key":"","name":"Juju Chill","n":[1,1,1,1,1,1,1],"dur":"10m","cd":"1m","tip":"+15 frost resistance. Chillwind E’ko.","personal":true,"optional":false,"eko":"Chillwind","tips":["+15 frost resist. Carry Cache of Mau’ari.","+15 frost resist. Carry Cache of Mau’ari.","+15 frost resist. Carry Cache of Mau’ari.","+15 frost resist. Carry Cache of Mau’ari.","+15 frost resist. Carry Cache of Mau’ari.","+15 frost resist. Carry Cache of Mau’ari.","+15 frost resist. Carry Cache of Mau’ari."],"cat":1},{"g":0,"id":14530,"key":"D","name":"Heavy Runecloth Bandage","n":[2,2,2,2,2,2,2],"dur":"8s","cd":"1m¹","tip":"Channel when safe. First Aid 225.","personal":false,"optional":false,"eko":"","tips":["Channel when safe. First Aid 225.","Channel when safe. First Aid 225.","Channel when safe. First Aid 225.","Channel when safe. First Aid 225.","Channel when safe. First Aid 225.","Channel when safe. First Aid 225.","Channel when safe. First Aid 225."],"cat":0},{"g":0,"id":250329,"key":"","name":"Elixir of the Phalanx","n":[1,1,1,1,1,1,1],"dur":"1h","cd":"3s","tip":"+400 HP and +500 armor.","personal":false,"optional":false,"eko":"","tips":["+400 HP and +500 armor.","+400 HP and +500 armor.","+400 HP and +500 armor.","+400 HP and +500 armor.","+400 HP and +500 armor.","+400 HP and +500 armor.","+400 HP and +500 armor."],"cat":2},{"g":0,"id":3826,"key":"","name":"Troll's Blood Elixir","n":[1,1,1,1,1,1,1],"dur":"1h","cd":"3s","tip":"+12 health every 5 seconds.","personal":false,"optional":false,"eko":"","tips":["+12 health every 5 seconds.","+12 health every 5 seconds.","+12 health every 5 seconds.","+12 health every 5 seconds.","+12 health every 5 seconds.","+12 health every 5 seconds.","+12 health every 5 seconds."],"cat":2},{"g":0,"id":21151,"key":"","name":"Rumsey Rum Black Label","n":[1,1,1,1,1,1,1],"dur":"15m","cd":"—","tip":"+15 Stamina. Use one alcohol buff.","personal":false,"optional":false,"eko":"","tips":["+15 Stamina. Use one alcohol buff.","+15 Stamina. Use one alcohol buff.","+15 Stamina. Use one alcohol buff.","+15 Stamina. Use one alcohol buff.","+15 Stamina. Use one alcohol buff.","+15 Stamina. Use one alcohol buff.","+15 Stamina. Use one alcohol buff."],"cat":3},{"g":0,"id":250081,"key":"","name":"Clam Linguine","n":[1,0,0,0,0,0,0],"dur":"15m","cd":"—","tip":"+20 Stamina. Eat until Well Fed.","personal":false,"optional":false,"eko":"","tips":["+20 Stamina. Eat until Well Fed.","","","","","",""],"cat":3},{"g":0,"id":250071,"key":"","name":"Steaming Stag Steak","n":[0,1,1,0,1,0,0],"dur":"15m","cd":"—","tip":"+20 Strength. Eat until Well Fed.","personal":false,"optional":false,"eko":"","tips":["","+20 Strength. Eat until Well Fed.","+20 Strength. Eat until Well Fed.","","+20 Strength. Eat until Well Fed.","",""],"cat":3},{"g":0,"id":13933,"key":"","name":"Lobster Stew","n":[0,0,0,1,0,1,0],"dur":"15m","cd":"—","tip":"+28 spell damage. Eat until Well Fed.","personal":false,"optional":false,"eko":"","tips":["","","","+28 spell damage. Eat until Well Fed.","","+28 spell damage. Eat until Well Fed.",""],"cat":3},{"g":0,"id":249870,"key":"","name":"Sage's Tea","n":[0,0,0,0,0,0,1],"dur":"15m","cd":"—","tip":"+44 healing. Drink until Well Fed.","personal":false,"optional":false,"eko":"","tips":["","","","","","","+44 healing. Drink until Well Fed."],"cat":3},{"g":0,"id":13510,"key":"","name":"Flask of the Titans","n":[1,1,0,1,0,0,0],"dur":"2h","cd":"3s","tip":"+1,200 HP. One flask through death.","personal":false,"optional":false,"eko":"","tips":["+1,200 HP. One flask through death.","+1,200 HP. One flask through death.","","+1,200 HP. One flask through death.","","",""],"cat":1},{"g":0,"id":9088,"key":"","name":"Gift of Arthas","n":[1,1,0,1,0,0,0],"dur":"1h","cd":"3s","tip":"One shared debuff. Refresh on hit.","personal":false,"optional":false,"eko":"","tips":["Shared debuff. Prep before tanking.","Shared debuff. Prep before tanking.","","Shared debuff. Prep before tanking.","","",""],"cat":2},{"g":0,"id":13511,"key":"","name":"Flask of Distilled Wisdom","n":[0,0,0,0,0,0,1],"dur":"2h","cd":"3s","tip":"+2,000 max mana. Lasts through death.","personal":false,"optional":false,"eko":"","tips":["","","","","","","+2,000 max mana. Lasts through death."],"cat":1},{"g":0,"id":11951,"key":"H","name":"Whipper Root Tuber","n":[2,2,2,0,0,0,0],"dur":"Instant","cd":"2m","tip":"Heal 875–1,125 HP when needed.","personal":true,"optional":false,"eko":"","tips":["Emergency only. Shared with Healthstones.","Squall only if hurt and ready. Keep moving.","Squall only if hurt and ready. Keep moving.","","","",""],"cat":0},{"g":0,"id":12662,"key":"M","name":"Demonic Rune or Dark Rune","n":[0,0,0,2,2,2,2],"dur":"Instant","cd":"2m","tip":"Costs 600–1,000 HP. Use at safe HP.","personal":false,"optional":false,"eko":"","tips":["","","","Safe HP only. Skip before tanking.","Costs 600–1,000 HP. Use at safe HP.","Costs 600–1,000 HP. Use at safe HP.","Costs 600–1,000 HP. Use at safe HP."],"cat":0},{"g":0,"id":250341,"key":"","name":"Greater Mageblood Elixir","n":[0,0,0,1,1,1,1],"dur":"1h","cd":"3s","tip":"+20 mana every 5 seconds.","personal":false,"optional":false,"eko":"","tips":["","","","+20 mana every 5 seconds.","+20 mana every 5 seconds.","+20 mana every 5 seconds.","+20 mana every 5 seconds."],"cat":2},{"g":0,"id":250333,"key":"","name":"Greater Cleric's Elixir","n":[0,0,0,0,0,0,1],"dur":"1h","cd":"3s","tip":"+40 healing. Optional for backup healers.","personal":false,"optional":false,"eko":"","tips":["","","","","","","+40 healing."],"cat":2},{"g":0,"id":20747,"key":"","name":"Lesser Mana Oil","n":[0,0,0,0,0,0,1],"dur":"30m","cd":"—","tip":"One charge. +20 healing and +10 MP5.","personal":false,"optional":false,"eko":"","tips":["","","","","","","One charge. +20 healing and +10 MP5."],"cat":3},{"g":0,"id":20750,"key":"","name":"Wizard Oil","n":[0,0,0,1,0,1,0],"dur":"30m","cd":"—","tip":"One charge on the main weapon.","personal":false,"optional":false,"eko":"","tips":["","","","Tank 1H only. Use a separate DPS weapon.","","One charge on the main weapon.",""],"cat":3},{"g":0,"id":9264,"key":"","name":"Elixir of Shadow Power","n":[0,0,0,0,0,1,0],"dur":"1h","cd":"3s","tip":"+40 Shadow damage.","personal":false,"optional":false,"eko":"","tips":["","","","","","+40 Shadow damage.",""],"cat":2},{"g":0,"id":13452,"key":"","name":"Elixir of the Mongoose","n":[1,1,1,1,1,0,0],"dur":"1h","cd":"3s","tip":"+25 Agility and 2% crit.","personal":false,"optional":false,"eko":"","tips":["+25 Agility and 2% crit.","+25 Agility and 2% crit.","+25 Agility and 2% crit.","+25 Agility and 2% crit.","+25 Agility and 2% crit.","",""],"cat":2},{"g":0,"id":247755,"key":"","name":"Elixir of Minor Force","n":[1,1,1,1,1,0,0],"dur":"1h","cd":"3s","tip":"+1 physical damage.","personal":false,"optional":false,"eko":"","tips":["+1 physical damage.","+1 physical damage.","+1 physical damage.","+1 physical damage.","+1 physical damage.","",""],"cat":2},{"g":0,"id":13442,"key":"R","name":"Mighty Rage Potion","n":[1,1,1,0,0,0,0],"dur":"20s","cd":"2m","tip":"≤20% boss HP. Use after spending rage.","personal":false,"optional":false,"eko":"","tips":["After Bongclam confirms threat at ≤20% boss HP. Potion ready, rage ≤25.","After Bongclam confirms threat at ≤20% boss HP. Potion ready, rage ≤25.","After Bongclam confirms threat at ≤20% boss HP. Potion ready, rage ≤25.","","","",""],"cat":0},{"g":0,"id":12450,"key":"J","name":"Juju Flurry","n":[1,1,1,1,1,0,0],"dur":"20s","cd":"1m","tip":"Hold this use for the last handoff.","personal":true,"optional":false,"eko":"Frostsaber","tips":["Hold this use for the last handoff.","Hold this use for the last handoff.","Hold this use for the last handoff.","Hold this use for the last handoff.","Hold this use for the last handoff.","",""],"cat":0},{"g":0,"id":8956,"key":"O","name":"Oil of Immolation","n":[0,0,0,1,0,0,0],"dur":"15s","cd":"3s","tip":"Jaketroll at ~0:02. DPS on GO. Oil on safe returns.","personal":false,"optional":false,"eko":"","tips":["Jaketroll at ~0:02. DPS on GO. Oil on safe returns.","Jaketroll at ~0:02. DPS on GO. Oil on safe returns.","Jaketroll at ~0:02. DPS on GO. Oil on safe returns.","Jaketroll at ~0:02. DPS on GO. Oil on safe returns.","Jaketroll at ~0:02. DPS on GO. Oil on safe returns.","",""],"cat":0}],[{"g":1,"id":12451,"key":"","name":"Juju Power","n":[1,1,1,1,1,0,0],"dur":"30m","cd":"1m","tip":"+30 Strength. Winterfall E’ko.","personal":true,"optional":false,"eko":"Winterfall","tips":["Strength only. Choose one Strength buff. You may also use Juju Might or Firewater for Attack Power.","Strength only. Choose one Strength buff. You may also use Juju Might or Firewater for Attack Power.","Strength only. Choose one Strength buff. You may also use Juju Might or Firewater for Attack Power.","Strength only. Choose one Strength buff. You may also use Juju Might or Firewater for Attack Power.","Strength only. Choose one Strength buff. You may also use Juju Might or Firewater for Attack Power.","",""],"cat":1},{"g":1,"id":12820,"key":"","name":"Winterfall Firewater","n":[1,1,1,1,1,0,0],"dur":"30m","cd":"1m","tip":"+35 AP. Skip if using Juju Might.","personal":false,"optional":false,"eko":"","tips":["+35 AP. Skip if using Juju Might.","+35 AP. Skip if using Juju Might.","+35 AP. Skip if using Juju Might.","+35 AP. Skip if using Juju Might.","+35 AP. Skip if using Juju Might.","",""],"cat":1},{"g":1,"id":12450,"key":"J","name":"Juju Flurry","n":[3,3,3,3,3,0,0],"dur":"20s","cd":"1m","tip":"4 total. Open at ~0:02 for Jaketroll, on GO for DPS.","personal":true,"optional":false,"eko":"Frostsaber","tips":["4 total. Open at ~0:02 for Jaketroll, on GO for DPS.","4 total. Open at ~0:02 for Jaketroll, on GO for DPS.","4 total. Open at ~0:02 for Jaketroll, on GO for DPS.","4 total. Open at ~0:02 for Jaketroll, on GO for DPS.","4 total. Open at ~0:02 for Jaketroll, on GO for DPS.","",""],"cat":0},{"g":1,"id":8956,"key":"O","name":"Oil of Immolation","n":[5,5,5,4,5,0,0],"dur":"15s","cd":"3s","tip":"Jaketroll at ~0:02. DPS oil only on GO. Refresh on safe returns.","personal":false,"optional":false,"eko":"","tips":["Jaketroll at ~0:02. DPS on GO. Oil on safe returns.","Jaketroll at ~0:02. DPS on GO. Oil on safe returns.","Jaketroll at ~0:02. DPS on GO. Oil on safe returns.","Jaketroll at ~0:02. DPS on GO. Oil on safe returns.","Jaketroll at ~0:02. DPS on GO. Oil on safe returns.","",""],"cat":0},{"g":1,"id":12217,"key":"","name":"Dragonbreath Chili","n":[1,1,1,1,1,0,0],"dur":"10m","cd":"10s²","tip":"Use after Well Fed. Chance on melee hits.","personal":false,"optional":false,"eko":"","tips":["Use after Well Fed. Chance on melee hits.","Use after Well Fed. Chance on melee hits.","Use after Well Fed. Chance on melee hits.","Use after Well Fed. Chance on melee hits.","Use after Well Fed. Chance on melee hits.","",""],"cat":3},{"g":1,"id":13512,"key":"","name":"Flask of Supreme Power","n":[0,0,0,0,1,1,0],"dur":"2h","cd":"3s","tip":"+150 spell damage. Lasts through death.","personal":false,"optional":false,"eko":"","tips":["","","","","+150 spell damage. Lasts through death.","+150 spell damage. Lasts through death.",""],"cat":1},{"g":1,"id":13454,"key":"","name":"Greater Arcane Elixir","n":[0,0,0,1,1,1,0],"dur":"1h","cd":"3s","tip":"+35 spell damage.","personal":false,"optional":false,"eko":"","tips":["","","","+35 spell damage.","+35 spell damage.","+35 spell damage.",""],"cat":2},{"g":1,"id":21546,"key":"","name":"Elixir of Holy Power","n":[0,0,0,1,0,0,0],"dur":"1h","cd":"3s","tip":"+40 Holy damage.","personal":false,"optional":false,"eko":"","tips":["","","","+40 Holy damage.","","",""],"cat":2},{"g":1,"id":250343,"key":"","name":"Elixir of Nature Power","n":[0,0,0,0,1,0,0],"dur":"1h","cd":"3s","tip":"+40 Nature damage.","personal":false,"optional":false,"eko":"","tips":["","","","","+40 Nature damage.","",""],"cat":2},{"g":1,"id":6373,"key":"","name":"Elixir of Fire Power","n":[0,0,0,0,1,0,0],"dur":"1h","cd":"3s","tip":"+10 Fire damage.","personal":false,"optional":false,"eko":"","tips":["","","","","+10 Fire damage.","",""],"cat":2},{"g":1,"id":250348,"key":"","name":"Elixir of the Whale","n":[0,0,0,0,0,1,1],"dur":"1h","cd":"3s","tip":"+2% crit. Spirit may overlap Divine Spirit.","personal":false,"optional":false,"eko":"","tips":["","","","","","+2% crit. Spirit may overlap Divine Spirit.","+2% crit. Spirit may overlap Divine Spirit."],"cat":2}],[{"g":2,"id":12460,"key":"","name":"Juju Might","n":[1,1,1,1,1,0,0],"dur":"10m","cd":"1m","tip":"+40 AP. Replaces Winterfall Firewater.","personal":true,"optional":false,"eko":"Frostmaul","tips":["+40 AP. Replaces Winterfall Firewater.","+40 AP. Replaces Winterfall Firewater.","+40 AP. Replaces Winterfall Firewater.","+40 AP. Replaces Winterfall Firewater.","+40 AP. Replaces Winterfall Firewater.","",""],"cat":1},{"g":2,"id":8956,"key":"O","name":"Oil of Immolation","n":[5,5,5,5,5,0,0],"dur":"15s","cd":"3s","tip":"10 total. Refresh after 15s in melee.","personal":false,"optional":false,"eko":"","tips":["10 total. Refresh after 15s in melee.","10 total. Refresh after 15s in melee.","10 total. Refresh after 15s in melee.","10 total. Refresh after 15s in melee.","10 total. Refresh after 15s in melee.","",""],"cat":0},{"g":2,"id":18262,"key":"","name":"Elemental Sharpening Stone","n":[1,2,2,1,1,0,0],"dur":"30m","cd":"—","tip":"One per weapon. Never apply to a shield.","personal":false,"optional":false,"eko":"","tips":["Main hand. Add one per extra weapon.","Dual wield. Add one if tank sword differs.","Use one per weapon.","DPS weapon only. Oil the tank 1H.","DPS weapon. Keep Windfury Weapon.","",""],"cat":3},{"g":2,"id":274274,"key":"","name":"Flask of Natural Aggression","n":[0,0,1,0,0,0,0],"dur":"2h","cd":"3s","tip":"+30 Stamina and 2% crit here.","personal":false,"optional":false,"eko":"","tips":["","","+30 Stamina and 2% crit here.","","","",""],"cat":1},{"g":2,"id":11567,"key":"","name":"Crystal Spire","n":[1,1,0,1,0,0,0],"dur":"10m","cd":"5m","tip":"Use on yourself before combat.","personal":true,"optional":false,"eko":"","tips":["Use on yourself before combat.","Use on yourself before combat.","","Use on yourself before combat.","","",""],"cat":1},{"g":2,"id":11566,"key":"C","name":"Crystal Charge","n":[4,4,4,4,4,0,0],"dur":"Instant","cd":"1m","tip":"Bonus only. Within 15 yd if safe.","personal":true,"optional":true,"eko":"","tips":["Bonus only. Within 15 yd if safe.","Bonus only. Within 15 yd if safe.","Bonus only. Within 15 yd if safe.","Bonus only. Within 15 yd if safe.","Bonus only. Within 15 yd if safe.","",""],"cat":0},{"g":2,"id":12459,"key":"E","name":"Juju Escape","n":[3,3,3,3,3,3,3],"dur":"10s","cd":"1m","tip":"Test on allies first. Only if assigned.","personal":true,"optional":true,"eko":"Ice Thistle","tips":["Test on allies first. Only if assigned.","Test on allies first. Only if assigned.","Test on allies first. Only if assigned.","Test on allies first. Only if assigned.","Test on allies first. Only if assigned.","Test on allies first. Only if assigned.","Test on allies first. Only if assigned."],"cat":0},{"g":2,"id":250333,"key":"","name":"Greater Cleric's Elixir","n":[0,0,0,1,1,1,0],"dur":"1h","cd":"3s","tip":"Only for assigned backup healers.","personal":false,"optional":true,"eko":"","tips":["","","","Only for assigned backup healers.","Only for assigned backup healers.","Only for assigned backup healers.",""],"cat":2},{"g":2,"id":12458,"key":"","name":"Juju Guile","n":[0,0,0,1,1,1,1],"dur":"30m","cd":"1m","tip":"Use only if it adds Intellect with Candle.","personal":true,"optional":true,"eko":"Wildkin","tips":["","","","Use only if it adds Intellect with Candle.","Use only if it adds Intellect with Candle.","Use only if it adds Intellect with Candle.","Use only if it adds Intellect with Candle."],"cat":4},{"g":2,"id":8411,"key":"","name":"Lung Juice Cocktail","n":[1,0,0,0,0,0,0],"dur":"1h","cd":"1h","tip":"+25 Stamina. One Blasted Lands buff.","personal":true,"optional":false,"eko":"","tips":["+25 Stamina. One Blasted Lands buff.","","","","","",""],"cat":4},{"g":2,"id":8410,"key":"","name":"R.O.I.D.S.","n":[0,1,1,1,1,0,0],"dur":"1h","cd":"1h","tip":"+25 Strength. One Blasted Lands buff.","personal":true,"optional":false,"eko":"","tips":["","+25 Strength. One Blasted Lands buff.","+25 Strength. One Blasted Lands buff.","+25 Strength. One Blasted Lands buff.","+25 Strength. One Blasted Lands buff.","",""],"cat":4},{"g":2,"id":8423,"key":"","name":"Cerebral Cortex Compound","n":[0,0,0,0,0,1,0],"dur":"1h","cd":"1h","tip":"+25 Intellect. One Blasted Lands buff.","personal":true,"optional":false,"eko":"","tips":["","","","","","+25 Intellect. One Blasted Lands buff.",""],"cat":4},{"g":2,"id":8424,"key":"","name":"Gizzard Gum","n":[0,0,0,0,0,0,1],"dur":"1h","cd":"1h","tip":"+25 Spirit. One Blasted Lands buff.","personal":true,"optional":false,"eko":"","tips":["","","","","","","+25 Spirit. One Blasted Lands buff."],"cat":4}]],"quotes":[[{"dps":0},{"dps":0},{"dps":0},{"dps":0},{"dps":0},{"dps":0},{"dps":0},{"dps":0}],[{"dps":329.12738432400005},{"dps":23.470833329999998},{"dps":33.877838710000006},{"dps":35.828958330000006},{"dps":44.361581914},{"dps":80.43817204},{"dps":111.15},{"dps":0}],[{"dps":543.607423424},{"dps":44.21541666},{"dps":87.89450367},{"dps":112.18904166},{"dps":74.67945606400001},{"dps":113.47900537},{"dps":111.15},{"dps":0}]],"names":["Jaketroll","Theythem","Alpaca","Bongclam","Ruth","Tabbi","Ronnie"],"party":[1,2,2,1,1,1,1],"roles":["Protection Warrior","Fury Warrior  /  Off-tank","Fury Warrior  /  DPS","Retribution Paladin","Enhancement Shaman","Shadow Priest","Holy Priest"],"job":["Charge → Deceit → Prep → Swap on arrival. Keep the boss after Smash 1. Wall near 16 stacks, then hand off after Smash 2.","Charge → Bloodrage → two Sunders. Pool at five shared stacks. Shield up on Squall 2. Taunt after Smash 2. Hold through Smash 3. Ready at ~11 stacks. Wall 12s before the 20% swap.","Charge → Bloodrage → up to three Sunders. Pool at five shared stacks. Watch threat on swaps. Execute at 20% once Bongclam holds.","Devotion in melee. Frost Aura on Squall. At 20% judge Seal of Fury in melee. After 3s confirm threat, then oil and Flurry.","−0:10 Center Frost Resistance Totem. Keep Strength of Earth, Windfury and Mana Spring up.","Start the Shadow combo on the chase. Fade on pickup. Keep Vampiric Embrace up after GO. Help Ronnie if called.","Watch both Fury warriors in Squall. Top off the incoming tank for Rime Slam."],"alt":["Carry a shield. Add a stone per extra weapon at Sweat Lord. Use tubers only for emergencies.","Carry a shield and prepare the taunt. Sweat Lord adds another stone if the tank sword differs.","Watch threat during each handoff. Save your last Flurry for the burn after Smash 4.","Use Wizard Oil on the tank 1H. Keep the DPS weapon separate. Judge Seal of Fury at 20% in melee.","Keep the frost totem central. Check both priests and the incoming tank after each move.","Pack two runes. Help Ronnie if called. Use Greater Cleric’s only for assigned healing.","Sage’s Tea is your food. Skip runes when low on HP. Prioritize incoming tanks during Squall."],"short":["Prot","Fury OT","Fury DPS","Ret","Enh","Shadow","Holy"],"rotation":[[[0,"Jaketroll"],[78,"Jaketroll"],[170,"Jaketroll"]],[[10,"Jaketroll"],[99,"Theythem"],[180,"Jaketroll"]],[[20,"Jaketroll"],[109,"Theythem"],[201,"Bongclam"]],[[30,"Jaketroll"],[119,"Theythem"],[211,"Bongclam"]],[[48,"Jaketroll"],[129,"Theythem"],[221,"Bongclam"]],[[58,"Jaketroll"],[150,"Jaketroll"],[231,"Bongclam"]],[[68,"Jaketroll"],[160,"Jaketroll"]]],"groups":["Combat and recovery","Flasks, Jujus and tank buffs","Elixirs and Gift of Arthas","Food and weapon buffs","Conditional and personal buffs"]};
 const short=['Raid',...kit.names],roles=['Raid lead',...kit.names.map((n,i)=>n+' · '+kit.roles[i].replace('  /  ',' / '))];
-const tank=['Jaketroll','Jaketroll','Theythem','Jaketroll','Bongclam'], tankColor=['prot','prot','ot','prot','ret'];
+import {clockModel} from './clock-model.js?v=1';
+import {tankCards,tankStatus,tactics} from './tank-plan.js?v=1';
+let defense,pace;
+const tankColor=['prot','ot','','ret'];
+const owner=sec=>kit.names[defense.tankAt(sec)];
 const features=[
  ['Enchanted Lute','Enchanting','+22 resists, +13 stats and armor'],
  ['Camp Chair','Skinning','+2% crit on spells and attacks'],
@@ -643,7 +655,7 @@ function campPost(){
  ...features.map(([name,skill],i)=>'• '+(jobs[i].value||'Unassigned')+' — '+name+' ('+skill+')'),
  '**G1** '+byId('g1').textContent,'**G2** '+byId('g2').textContent,byId('trade').textContent,
  hcall,
- 'Bongclam gives Might to the five melee and Wisdom to both priests. Devotion in melee. On Squall switch to Frost Aura through Smash. Restore Devotion once threat and totem coverage are secure. After Smash 4, taunt first.',
+ 'Bongclam gives Might to the five melee and Wisdom to both priests. Devotion in melee. On Squall switch to Frost Aura through Smash. Restore Devotion once threat and totem coverage are secure. Bongclam takes over at 20% in melee.',
  'All seven check +60 from the totem alone before pulling. Stay outside 20 yd of the boss through Smash.',
  'Ruth uses Strength of Earth, Windfury and Mana Spring. At −0:10 center Frost Resistance Totem near the tanking spot. Recheck all seven within 30 yd as the boss moves. Skip Searing.'].join('\n');
 }
@@ -715,7 +727,7 @@ if(params.has('slots')){
        /^[1-9]\d{0,8}$/.test(key)&&Number.isSafeInteger(id)&&(id>=0||id===-1||id===-8956||id===-12450)
      )))throw new TypeError('Invalid item choices');
   if(incoming.some(row=>Object.keys(row).length)){
-   [{mixedQuote:quoteSlots},{slotKey}]=await Promise.all([import('./mixed.js?v=pull5'),import('./engine.js?v=pull5')]);
+   [{mixedQuote:quoteSlots},{slotKey}]=await Promise.all([import('./mixed.js?v=walls1'),import('./engine.js?v=walls1')]);
    slotOverrides=incoming;
   }
  }catch{warnSlots()}
@@ -865,8 +877,8 @@ function shopping(){
   for(const q of group){
    const n=q.qty;
    let comment=raid?q.n.every(x=>x===q.n[0])?'All seven ×'+q.n[0]:q.n.map((v,j)=>v?kit.names[j]+(v>1?' ×'+v:''):'').filter(Boolean).join(', '):q.tips[r-1];
-   if(!raid&&q.key==='J')comment=n===1?'Hold for the burn after Smash 4.':(r===1?'~0:02':'On GO')+', then +60s and +120s if ready. Save one for the burn.';
-   if(!raid&&q.key==='O')comment=n===1?'Save for Smash 4. Judge Seal of Fury and confirm threat after 3s first.':(r===1?'~0:02':'On GO')+' and after each safe return.'+(n===10?' Refresh 15s after your own use.':'');
+   if(!raid&&q.key==='J')comment=n===1?(r===4?'Hold for confirmed threat at 20%.':'Hold for the burn after Smash 4.'):(r===1?'~0:02':'On GO')+', then +60s and +120s if ready. Save one for the burn.';
+   if(!raid&&q.key==='O')comment=n===1?'Save for the 20% swap. Judge Seal of Fury and confirm threat after 3s first.':(r===1?'~0:02':'On GO')+' and after each safe return.'+(n===10?' Refresh 15s after your own use.':'');
    if(q.key==='E'&&!raid)comment=custom&&byId('escapeWrap').hidden?'Rotation off. All seven need 3 each.':extra.checked?'If tested. '+slots.filter(s=>s.who===r).map(s=>f(s.a)+' → '+s.to).join(' / '):'Only if tested and all seven opt in.';
    const pk=r+'-'+q.id+'-'+q.n.join('_');
    const opt=q.optional?' <span class="extraTag">If needed</span>':'';
@@ -934,8 +946,8 @@ byId('pickMark').onclick=()=>{
 };
 byId('pickUndo').onclick=()=>{if(!goConfirmed)adjustPickup(null)};
 let judgedAt=null, tauntAt=null, thresholdAt=null, potionAt=null;
-const afterTaunt=()=>tauntAt??((judgedAt??starts[4])+3);
-const sealRefresh=()=>qs[3]+30;
+const afterTaunt=()=>tauntAt??(pace.handoff==null?Infinity:readyTime(pace.handoff+3)??Infinity);
+const sealRefresh=()=>pace.handoff==null?Infinity:pace.handoff+18;
 const runningOut=()=>qs.some(q=>t>=q&&t<q+11);
 const clearBurn=()=>{judgedAt=tauntAt=thresholdAt=potionAt=null};
 function resetCalls(){pickup=null;goAt=plannedGo;goConfirmed=false;clearBurn()}
@@ -949,19 +961,19 @@ const needsRage=()=>isWar()&&(!custom||withItem(13442).length>0);
 const holdRage='Hold Mighty Rage until Bongclam has threat, boss ≤20% and potion ready.';
 
 const readyTime=n=>{for(let i=0;i<5;i++)if(n<qs[i]&&n<240)return Math.max(n,starts[i]);return null};
-function rotation(isTank){
- const here=n=>(n===kit.names[0])===isTank;
+function rotation(isTank,pal=false){
+ const here=n=>pal?n===short[4]:n!==short[4]&&(n===short[1])===isTank;
  const team=(custom?withItem(8956,5):meleeAt(1)).filter(here);
  const finalOil=(custom?withItem(8956):meleeAt(0).filter(n=>n===short[4]||team.includes(n))).filter(here);
  const sweat=(custom?withItem(8956,10):meleeAt(2)).filter(here);
  const fast=custom?withItem(12450,4).filter(here):team;
  const last=(custom?withItem(12450):meleeAt(0)).filter(here);
- const gate=isTank?2:goAt, who=isTank?'Jaketroll':'Other melee';
- const a={isTank,team,finalOil,sweat,fast,last,who,gate,oil:[],refresh:[],flurry:[],burn:null};
+ const gate=isTank?2:goAt, who=isTank?'Jaketroll':pal?'Bongclam':'Fury + Ruth';
+ const a={isTank,pal,team,finalOil,sweat,fast,last,who,gate,oil:[],refresh:[],flurry:[],burn:null};
  if(gate===null){
   // A delayed DPS release never cancels the paladin's tank swap.
   const p=short[4],start=afterTaunt(),stop=Math.min(240,qs[4]);
-  if(!isTank&&start<stop&&(!r||r===4)){
+  if(pal&&start<stop&&(!r||r===4)){
    a.finalOil=finalOil.filter(n=>n===p);a.last=last.filter(n=>n===p);a.sweat=sweat.filter(n=>n===p);
    if(a.finalOil.length)a.oil.push(start);
    if(a.sweat.length&&start+15<stop)a.refresh.push(start+15);
@@ -971,19 +983,27 @@ function rotation(isTank){
  }
  const start=readyTime(gate);
  if(start===null)return a;
- a.burn=Math.max(start,afterTaunt());
- if(!last.length||a.burn>=Math.min(240,qs[4]))a.burn=null;
- for(let i=0;i<5;i++){
-  if(!(i===4?finalOil:team).length)continue;
-  const at=Math.max(start,i===4?afterTaunt():starts[i]), stop=Math.min(qs[i],240);
-  if(at>=stop)continue;
+ const secure=afterTaunt();
+ const aim=pal||starts[4]>=pace.kill?secure:Math.max(secure,starts[4]);
+ a.burn=last.length&&aim<Math.min(240,qs[4])?Math.max(start,aim):null;
+ if(team.length)for(let i=0;i<5;i++){
+  const at=Math.max(start,starts[i]),stop=Math.min(qs[i],240);
+  if(at>=stop||pal&&at+15>secure||i===4&&pal)continue;
+  if(!pal&&pace.handoff!=null&&at>=pace.handoff&&at<secure){
+   if(secure<stop){a.oil.push(secure);if(sweat.length&&secure+15<stop)a.refresh.push(secure+15)}
+   continue;
+  }
   a.oil.push(at);
-  if(sweat.length&&at+15<stop)a.refresh.push(at+15);
+  if(sweat.length&&at+15<stop&&(!pal||at+30<=secure))a.refresh.push(at+15);
+ }
+ if(pal&&finalOil.length&&secure<Math.min(240,qs[4])){
+  a.oil.push(secure);
+  const next=readyTime(secure+15);
+  if(sweat.length&&next!=null)a.refresh.push(next);
  }
  let at=start;
- while(fast.length&&at!==null&&a.flurry.length<3&&at+60<=starts[4]){
-  a.flurry.push(at);
-  at=readyTime(at+60);
+ while(fast.length&&at!==null&&a.flurry.length<3&&at+60<=aim){
+  a.flurry.push(at);at=readyTime(at+60);
  }
  return a;
 }
@@ -994,7 +1014,7 @@ function showGate(){
  byId('pickUndo').hidden=!showPickup||pickup===null;
  byId('pickStatus').hidden=!showPickup||pickup===null;
  if(pickup!==null)set('pickStatus','Pickup '+f(pickup)+' · Check '+f(firstCheck()));
- byId('goBox').hidden=t>=qs[3]&&t<240;
+ byId('goBox').hidden=t>=starts[2]&&t<240;
  const btn=byId('goMark'),live=goConfirmed&&t>=goAt,out=runningOut();
  byId('goBox').classList.toggle('sent',live);
  byId('goUndo').hidden=!goConfirmed&&goAt!==null;
@@ -1020,48 +1040,43 @@ byId('goUndo').onclick=()=>{goAt=Math.max(plannedGo,firstCheck());goConfirmed=fa
 
 function showBurn(){
  const box=byId('burnBox'),btn=byId('burnCheck');
- box.hidden=t<qs[3]||t>=240;
+ box.hidden=t<starts[2]||t>=240;
  if(box.hidden)return;
- const judged=judgedAt!==null&&t>=judgedAt;
- const secure=tauntAt!==null&&t>=tauntAt,low=thresholdAt!==null&&t>=thresholdAt;
- const ready=potionAt!==null&&t>=potionAt,warrior=needsRage();
- const out=runningOut(),wait=t<starts[4]||out;
+ const judged=judgedAt!==null&&t>=judgedAt,low=thresholdAt!==null&&t>=thresholdAt;
+ const secure=tauntAt!==null&&t>=tauntAt,ready=potionAt!==null&&t>=potionAt,warrior=needsRage();
+ const out=runningOut(),near=qs.some(q=>q>t&&q<=t+3);
  const done=secure&&(!warrior||ready);
  box.classList.toggle('sent',done&&!out);
- byId('burnUndo').hidden=judgedAt===null;
+ byId('burnUndo').hidden=thresholdAt===null;
  btn.hidden=done;
- btn.disabled=wait||(!judged&&judgedAt!==null)||(judged&&t<judgedAt+3)||(!secure&&tauntAt!==null)||(secure&&!low&&thresholdAt!==null)||(low&&(t<195||potionAt!==null));
- set('burnCheck',!judged?'Log Judgement':!secure?'Confirm threat':!low?'Boss ≤20%':r?'Potion ready':'Potion CDs ready');
- const state=wait?'Run out · Hold':!judged?'Bongclam · Taunt first':!secure?'Confirm Bongclam has threat':!warrior?'Taunt confirmed':ready?'Execute · Check your cooldown':'Hold Mighty Rage';
- const info=wait?'Stay out through Smash. Prepare the shield and taunt.':
-  !judged?'Bongclam judges Seal of Fury within 10 yd. Jaketroll holds.'+(warrior?' Warriors save Mighty Rage.':''):
-  !secure?(t<judgedAt+3?'Wait '+Math.ceil(judgedAt+3-t)+'s for the taunt to expire.':'Check Bongclam still holds the boss. If he lost threat, Jaketroll holds and warriors wait.'):
-
-  !warrior?paladinFinish()+' Restore Devotion when covered.':
-  !low?paladinFinish()+' Check actual boss HP. Wait for 20% or less.':
-  !ready?'Check 2 minutes have passed since each last potion. Earliest planned opening is 3:15.':
-  'If still secure, boss ≤20% and your potion is ready, spend pooled rage, drink Mighty Rage at ≤25 rage and Execute.';
+ btn.disabled=!low?thresholdAt!==null:!judged?out||near||judgedAt!==null:!secure?out||t<judgedAt+3||tauntAt!==null:out||t<195||potionAt!==null;
+ set('burnCheck',!low?'Boss ≤20%':!judged?'Log Judgement':!secure?'Confirm threat':r?'Potion ready':'Potion CDs ready');
+ const state=!low?'Theythem holds · Watch HP':!judged?(out||near?'Wait for Smash':'Bongclam · Taunt now'):!secure?'Verify Bongclam has threat':out?'Run out · Hold':'Threat confirmed';
+ const info=!low?'Mark 20% when you see it. If Wall ends first, keep healing Theythem.':
+  !judged?(out||near?'Wait for Smash, then judge in range.':'Judge Seal of Fury within 10 yd. Theythem holds on a miss.'):
+  !secure?(t<judgedAt+3?'Check again in '+Math.ceil(judgedAt+3-t)+'s.':'Confirm threat after the taunt expires. On a miss, undo Judgement and keep Theythem in.'):
+  out?'Return after Smash. Hold burst.':paladinFinish()+' Warriors Execute.'+(warrior&&!ready?' Check your potion cooldown. Earliest Mighty Rage at 3:15 in melee.':warrior?' Spend pooled rage, drink at ≤25 rage and Execute.':'');
  set('burnState',state);set('burnText',info);
 }
 byId('burnCheck').onclick=()=>{
  tick();showBurn();
  if(byId('burnBox').hidden||byId('burnCheck').disabled||byId('burnCheck').hidden)return;
- if(judgedAt===null)judgedAt=t;
- else if(tauntAt===null)tauntAt=t;
- else if(thresholdAt===null)thresholdAt=t;
- else potionAt=t;
+ if(thresholdAt===null)thresholdAt=Math.floor(t);
+ else if(judgedAt===null)judgedAt=Math.ceil(t);
+ else if(tauntAt===null)tauntAt=Math.ceil(t);
+ else potionAt=Math.ceil(t);
  rebuild();
 };
 byId('burnUndo').onclick=()=>{
  if(potionAt!==null)potionAt=null;
- else if(thresholdAt!==null)thresholdAt=null;
  else if(tauntAt!==null)tauntAt=null;
- else judgedAt=null;
+ else if(judgedAt!==null)judgedAt=null;
+ else thresholdAt=null;
  rebuild();
 };
 function roleJob(){
  if(useDeceit.checked||r!==1&&r!==6)return kit.job[r-1];
- return r===1?'Charge, Prep, Shield Slam and build threat. Stay after Smash 1. Return after Smash 3.':'Wait for GO. Maintain Vampiric Embrace. Help Ronnie if called.';
+ return r===1?'Charge, Prep, Shield Slam and build threat. Stay after Smash 1. Shield Wall before Squall 2. Hand off to Theythem after Smash 2.':'Wait for GO. Maintain Vampiric Embrace. Help Ronnie if called.';
 }
 function tankOpenItems(){
  const qty=id=>custom?countFor(1,id):(picks[0]?5:0);
@@ -1083,7 +1098,8 @@ function rebuild(){
  const melee=isMelee(),war=isWar(),lead=r===0;
  qs=Array.from({length:5},(_,i)=>+first.value+51*i);
  starts=[0,...qs.slice(0,4).map(s=>s+11)];
- if(judgedAt!==null&&judgedAt<starts[4])clearBurn();
+ if(thresholdAt!==null&&thresholdAt<starts[2])clearBurn();
+ paceDisplay();
  const end=Math.min(240,qs[4]);
  const events=[];
  function add(sec,h,desc,c='fg',move=false){events.push({sec,h,desc,c,move})}
@@ -1096,8 +1112,10 @@ function rebuild(){
  if(activePriests().length)add(-60,'Tabbi + Ronnie · Frost prepot','Both priests use Greater Frost Protection for early icicles. Keep dodging. Save both combat potion slots for mana.','frost');
  if(melee)add(-45,lead?'Five melee · Frost prepot':'Melee · Frost prepot','Greater Frost Protection for Squall ticks. Wait 2 min after Beast Slaying.','frost');
  add(-10,'Ruth · Frost Resistance Totem','Center the totem near the tanking spot. Verify +60 on all seven within 30 yd. Bongclam opens with Devotion Aura. Skip Searing.','frost');
- plans=[rotation(true),rotation(false)];
- const [mt,others]=plans;
+ plans=[rotation(true),rotation(false),rotation(false,true)];
+ const [mt,other,pal]=plans;
+ const others=Object.fromEntries(['team','oil','fast','flurry','last'].map(k=>[k,[...other[k],...pal[k]]]));
+ others.burn=other.burn??pal.burn;
  const openingItems=[mt.flurry.length?'Juju Flurry':'',mt.oil.length?'Oil of Immolation':''].filter(Boolean);
  for(const call of openingCalls({role:r,deceit:useDeceit.checked,items:openingItems,pickup}))add(...call);
  if(goAt!==null){
@@ -1112,48 +1130,61 @@ function rebuild(){
    }else if(others.team.length){
     d+=(lead?others.team.join(', ')+' use ':'Use ')+(others.oil[0]===begin?'Oil of Immolation':'your opener')+(others.flurry[0]===begin?' and Juju Flurry #1.':' when safe. Save Flurry for the burn.');
    } else if(r>=2&&r<=5)d+='Save Flurry for the burn.';
+   if(lead||r===2||r===3)d+=' Fury use Death Wish if safe. ';
    if(!goConfirmed)d='Wait for Jaketroll’s threat call. Only on GO • '+d.replace('Threat lead confirmed. ','');
    add(begin,goConfirmed?'GO · Threat lead':'Planned GO · Check threat',d,'juju',true);
   }
  }
  add(30,'Watch for Squall','Leave on the cast. Run past 20 yards and stay out through Smash.','frost');
- const ready=['Jaketroll keeps the boss.','Theythem equips a shield.','Jaketroll shields up and keeps old stacks.','Bongclam saves Judgement, equips a shield and readies Righteous Fury and Seal of Fury.'];
- const after=['Jaketroll stays on. Move the boss off the ice.','Theythem taunts. Jaketroll waits for confirmed threat.','Jaketroll taunts. Use defensives for retained stacks.','Bongclam judges Seal of Fury within 10 yd. Jaketroll holds until threat is secure.'];
+ for(const w of defense.walls){
+  if(w.at>=240)continue;
+  const who=kit.names[w.i],hp=Math.round(pace.hpAt(w.at));
+  const info=w.i===0?'Aim for the third Rime Slam after Smash 1.':(w.end===pace.handoff?'Cover the last 12s before pickup.':w.end<pace.handoff?'Cover the final hits before Squall.':'Cover the return, then hand off at 20%.')+' Bongclam prepares shield, Righteous Fury and Seal of Fury.';
+  add(w.at,who+' · Shield Wall','~'+w.stacks+' stacks · ~'+hp+'% boss HP. '+info+' Wall ends '+f(w.end)+'. Use earlier if needed.',tankColor[w.i],true);
+  if(w.end<240&&w.end!==pace.handoff&&(w.i===0||w.end<pace.handoff))add(w.end,who+' · Wall ends','~'+defense.stacks(w.i,w.end)+' stacks. Ronnie, watch the next hit.',tankColor[w.i]);
+ }
+ if(defense.ready!==null&&defense.ready<240)add(defense.ready,'Theythem · ~11 stacks','Get Shield Wall ready. Aim to press with 12s left before the 20% swap.','ot',true);
  for(let i=0;i<4;i++){
-  let prepare=ready[i];
+  const s=starts[i+1],next=owner(s),before=defense.tankAt(qs[i]);
+  let prepare='~'+defense.stacks(before,qs[i])+' stacks on '+kit.names[before]+'. '+(i===1?'Theythem equips a shield.':s===pace.handoff?'Bongclam prepares shield and Seal of Fury.':next+' stays on the boss.');
   if(r===2||r===3)prepare+=' '+selfHeal(r)+' Keep moving. Call Ronnie if low.';
   if(lead||r===7)prepare+=' '+furyLoad+'. Watch both.';
   if(r===5)prepare+=' Check the totem range for both priests and the next tank.';
-  if(r===7||lead)prepare+=' Ronnie tops off '+tank[i+1]+'.';
+  if(r===7||lead)prepare+=' Ronnie tops off '+next+'.';
   add(qs[i],'Squall '+(i+1)+' · Frost Aura','Bongclam switches to Frost Resistance Aura. Run past 20 yd until Smash lands. '+prepare,'frost',true);
-  let desc=after[i]+' Restore Devotion once threat and totem coverage are secure.';
+  let desc=(s===pace.handoff?'Bongclam takes over only at ≤20%.':i===1?'Theythem taunts. Jaketroll waits for confirmed threat.':next+' holds. Move off the ice.')+' Restore Devotion when covered.';
   if(r===5)desc+=' Recenter the totem as needed.';
-  let s=starts[i+1];
   const oilNow=plans.filter(x=>x.oil.includes(s)&&s!==x.gate);
-  if(i===3){
-   desc='Bongclam taunts first. Judge Seal of Fury within 10 yd. Wait 3s and confirm threat. Jaketroll holds on a miss. Restore Devotion when covered.';
-   if(lead||r===4)desc+=' '+paladinFinish();
-   if(needsRage())desc+=' '+holdRage;
-  }else if(custom){
-   if(oilNow.length)desc+=' '+addNames(oilNow.flatMap(x=>x.team))+'Oil once secure.';
-  }else if(oilNow.length)desc+=lead?(oilNow.length===2?' Team+ melee oil if safe.':oilNow[0].isTank?' Jaketroll oils if safe.':' Team+ DPS oil if safe.'):' Use oil once back in melee.';
+  if(oilNow.length)desc+=' '+addNames(oilNow.flatMap(x=>x.team))+'Oil once secure.';
   if(!goConfirmed&&oilNow.some(x=>!x.isTank))desc+=' DPS oil waits for GO.';
   if(r===7)desc+=' Watch for Rime Slam immediately.';
   if(r===6)desc+=(goConfirmed&&goAt!==null&&goAt<=s)?' Resume DPS or help Ronnie.':' Wait for GO. Help Ronnie as needed.';
-  add(starts[i+1],'After Smash '+(i+1)+' · '+tank[i+1],desc,tankColor[i+1],true);
+  add(s,'After Smash '+(i+1)+' · '+next,desc,tankColor[defense.tankAt(s)],true);
  }
  const burn=afterTaunt();
+ if(pace.handoff!=null&&pace.handoff<end){
+  const hand=pace.handoff;
+  if((lead||r===4)&&!defense.walls.some(w=>w.i===1&&w.at<=hand-5&&w.at>hand-30))
+   add(hand-12,'Bongclam · Prepare pickup','Shield, Righteous Fury and Seal of Fury. Hold Judgement for 20% in melee.','ret');
+  const expires=defense.walls.some(w=>w.i===1&&w.end===hand);
+  add(hand,'20% · Bongclam pickup',(expires?'Theythem’s Wall ends. ':'')+'~'+defense.stacks(1,hand)+' stacks on Theythem. At ≤20% in range, judge Seal of Fury within 10 yd. If it misses or HP is higher, Theythem holds.','ret',true);
+ }
  if(burn<end){
-  const oils=plans.filter(p=>p.oil.includes(burn)).flatMap(p=>p.finalOil);
-  const flurries=plans.filter(p=>p.burn===burn).flatMap(p=>p.last);
-  let detail=tauntAt===null?'Verify Bongclam still holds after the 3s taunt. If not, Jaketroll holds. Only once secure • ':'Threat confirmed. ';
-  const calls=[];
-  if(lead||r===1)calls.push((lead?'Jaketroll · ':'')+'Berserking again if ready');
-  if(oils.length)calls.push(addNames(oils)+'Oil of Immolation');
-  if(flurries.length)calls.push(addNames(flurries)+'Juju Flurry');
-  detail+=calls.length?calls.join('. ')+'.':'Recheck Devotion and totem range.';
-  if(needsRage()&&(potionAt===null||potionAt>burn))detail+=' '+holdRage;
-  add(burn,tauntAt===null?'Check threat':'Threat confirmed',detail,'ret',true);
+  const text=tauntAt===null?'Verify Bongclam holds 3s after Judgement. Theythem holds on a miss. ':'Threat confirmed. ';
+  const also=plans.filter(p=>!p.pal&&p.oil.includes(burn)).flatMap(p=>p.team);
+  add(burn,'Check threat · Execute',text+(also.length?addNames(also)+'Oil after threat. ':'')+'Only at ≤20% with threat secure. '+paladinFinish()+' All three warriors Execute. Jaketroll uses Berserking if ready. Hold Mighty Rage for its cooldown.','ret',true);
+ }
+ const burst=plans.filter(p=>!p.pal&&p.burn!=null&&p.last.length);
+ for(const when of new Set(burst.map(p=>p.burn))){
+  const due=burst.filter(p=>p.burn===when).flatMap(p=>p.last);
+  add(when,'Final Flurry',addNames(due)+'Juju Flurry in melee once Bongclam holds.','juju');
+ }
+ const rage=readyTime(Math.max(195,burn));
+ if(rage!=null&&(needsRage()||lead||r===2||r===3)){
+  const wish=goAt==null?null:readyTime(Math.max(burn,goAt+180));
+  const msg=needsRage()?'If Bongclam holds at ≤20% and potion is ready, spend pooled rage, drink at ≤25 rage and Execute. ':'';
+  if(needsRage()&&potionAt==null)add(rage,'Warriors · Mighty Rage',msg,'ret',true);
+  if(wish!=null&&(lead||r===2||r===3))add(wish,'Fury · Death Wish','Both Fury warriors in melee if ready and off tank duty.','ot');
  }
  if((lead||r===4)&&sealRefresh()<240)add(sealRefresh(),'Maintain Seal of Fury','If still fighting, keep Seal of Fury active. Refresh before it lapses, 30s from prep.','ret');
  if(needsRage()&&potionAt!==null)add(potionAt,'Execute checks passed','Recheck Bongclam’s threat, boss ≤20% and your own potion cooldown. Mighty Rage at ≤25 rage, then Execute.','ret',true);
@@ -1167,7 +1198,7 @@ function rebuild(){
  const refreshTimes=[...new Set(plans.flatMap(x=>x.refresh))];
  for(const sec of refreshTimes){
   const due=plans.filter(x=>x.refresh.includes(sec)).flatMap(x=>x.sweat);
-  const group=lead&&plans.filter(x=>x.refresh.includes(sec)).length===1?(plans[0].refresh.includes(sec)?'Jaketroll · ':'Other melee · '):'';
+  const group=lead&&due.length===1?due[0]+' · ':'';
   add(sec,group+'Refresh Immolation',(sec>=starts[4]?'Only after confirmed threat. ':!goConfirmed&&due.some(n=>n!==short[1])?'Hold DPS oil for GO. ':'')+(lead?due.join(', ')+'. ':'')+'Refresh after your own oil expires. Skip if leaving melee.','oil');
  }
  for(const [sec,names] of manaGroups(0)){
@@ -1178,11 +1209,12 @@ function rebuild(){
   add(sec,names.map(i=>short[i]).join(' + ')+' · Mana #2','Major Mana Potion if down 2,250+ and ready. Wait 2 min from your own last dose. Use spare Frost instead only in danger.','escape');
  }
  if(melee)add(75,lead?'Five melee · Frost #2':'Frost potion #2','Refresh Greater Frost Protection for Squall ticks if ready. Keep running on the cast.','frost');
- if(war&&(r<2||goAt!==null&&goAt<=180))add(180,'Save Flurry and Rage','Save the last Flurry and the warrior potion cooldown for Execute.','ret');
+ if(war&&pace.handoff!=null&&pace.handoff>180)add(180,'Hold for 20%','Wait for confirmed threat. Save the warrior potion cooldown for Execute.','ret');
  if(!r||r===4||r===5)add(195,'Bongclam + Ruth · Frost #3','Use Greater Frost Protection when ready. Keep moving through Squall.','frost');
- if(needsRage())add(195,'Warriors · Reserve Mighty Rage',holdRage+' Use spare frost if in danger.','ret');
+ if(needsRage()&&rage!==195)add(195,'Warriors · Reserve Mighty Rage',holdRage+' Use spare frost if in danger.','ret');
  if(qs[4]<240)add(qs[4],'Squall 5 · Frost Aura','Run past 20 yd through Smash, even during Execute. '+(r===2||r===3?selfHeal(r):lead||r===7?hcall:''),'frost',true);
- add(240,'Kill target','Extra Squall? Frost Aura until Smash lands. Then Devotion if the totem covers everyone.','fg');
+ if(pace.kill<240)add(Math.round(pace.kill),'Projected kill',owner(pace.kill)+' ~'+defense.stacks(defense.tankAt(pace.kill),pace.kill)+' stacks. If still fighting, follow the boss casts.','ret');
+ add(240,'End of rehearsal','Extra Squall? Frost Aura until Smash lands. Then Devotion if the totem covers everyone.','fg');
  slots=[];
  const order=[1,2,3,4,5,6,7];
  for(let i=0;i<5;i++){
@@ -1190,8 +1222,8 @@ function rebuild(){
   for(let a=i===0?8:starts[i];a<stop;a+=10){
    if(stop-a<3&&i===4)break;
    const who=order[slots.length%7];
-   slots.push({a,who,to:tank[i]});
-   if(extra.checked&&(!r||who===r))add(a,(lead?short[who]+' · ':'')+'Juju Escape','Target '+tank[i]+' within 20 yd while they hold threat. Check cooldown and prioritize survival.','escape');
+   slots.push({a,who,to:owner(a)});
+   if(extra.checked&&(!r||who===r))add(a,(lead?short[who]+' · ':'')+'Juju Escape','Target '+owner(a)+' within 20 yd while they hold threat. Check cooldown and prioritize survival.','escape');
   }
  }
  events.sort((a,b)=>a.sec-b.sec);
@@ -1247,7 +1279,7 @@ function drawPotionOrder(){
  if(isMelee())notes.push('Melee prepot later for Squall ticks. Keep running even with an absorb.');
  set('potionHelp',notes.join(' '));
 }
-import {forecast} from './pace.js?v=pull3';
+
 function paceDisplay(){
  const select=byId('finishPlan'),input=byId('seenHp'),seen=input.valueAsNumber;
  const go=goAt??15;
@@ -1258,35 +1290,44 @@ function paceDisplay(){
  byId('damageLink').href='damage.html?go='+Math.round(go)+'&first='+first.value+'&kits='+counts.join('_')+'&pickup='+(pickup??5)+'&deceit='+(useDeceit.checked?1:0);
  const anchor=input.validity.valid&&seen>0?{index:+byId('hpSquall').value,hp:seen}:null;
  select.disabled=!!anchor;
- const model=forecast({first:+first.value,go,finish:+select.value,executeGain:+byId('execPlan').value,anchor});
+ const model=clockModel({first:+first.value,go,finish:+select.value,executeGain:+byId('execPlan').value,anchor,threshold:thresholdAt,judged:judgedAt});
+ pace=model;defense=model.defense;
+ byId('execPlan').disabled=!anchor&&+select.value<=0;
+ const expanded=byId('guardPlan').querySelector('details')?.open;
+ byId('guardPlan').innerHTML=tankCards(defense,kit.names,model.hpAt);
+ if(expanded)byId('guardPlan').querySelector('details').open=true;
  const percent=n=>n>0?Math.max(1,Math.round(n))+'%':'Dead';
  const clockTime=n=>Number.isFinite(n)?f(n):'later than 10:00';
  byId('hpPhases').innerHTML=model.phases.map(({i,start,smash,enter,exit})=>
-  '<div class="hpPhase"><span><strong>Squall '+(i+1)+'</strong> · '+f(start)+'</span><b>'+percent(enter)+' → '+percent(exit)+'</b><small>'+f(smash)+' Smash · '+tank[i+1]+'</small></div>'
+  '<div class="hpPhase"><span><strong>Squall '+(i+1)+'</strong> · '+f(start)+'</span><b>'+percent(enter)+' → '+percent(exit)+'</b><small>'+f(smash)+' Smash · '+owner(smash)+'</small></div>'
  ).join('');
- const last=model.phases[3],lead=model.execute-last.smash;
- let read=last.exit===0?'Projected kill before the final swap.':('Bongclam at ~'+percent(last.exit)+' after Smash 4. '+(lead>0?'Estimated 20% at '+clockTime(model.execute)+' · '+(Number.isFinite(lead)?lead+'s from Smash, less time to reach him.':'watch actual HP.'):'Already in Execute range at pickup. Hold for confirmed threat.'));
- if(anchor)read='Using Squall '+(anchor.index+1)+' at '+anchor.hp+'% · kill '+clockTime(model.kill)+'. '+read;
+ let read=(anchor?'Observed '+anchor.hp+'% at Squall '+(anchor.index+1):+select.value>0?'Target pace':'Guild snapshot')+' · Kill '+clockTime(Math.round(model.kill))+' · 20% '+clockTime(Math.ceil(model.execute))+'. ';
+ read+=model.handoff==null?'No pickup projected.':'Bongclam '+clockTime(model.handoff)+' if in range. Verify threat after 3s.';
  if(model.extra<=model.kill+5)read+=' Another Squall is possible at '+f(model.extra)+'.';
  set('hpRead',read);
- set('modelHelp','GO at '+f(go)+'. Assume 15% of normal raid damage before GO and in each 11s Squall. Early Sunders and Shadow damage are folded into this estimate. Normal damage resumes at Smash. Both the reduced damage and the Execute gain are estimates. Movement and missed uptime can shift these numbers.');
+ set('modelHelp',!anchor&&+select.value<=0?'Dec 25 · '+(+select.value===-1?500:100)+' WoWSims iterations per attacker, adjusted with the guild’s log model. The live planner recalculates for changed builds. Select a target kill or enter observed HP to use simple pace.':'GO at '+f(go)+'. Assume 15% of normal raid damage before GO and in each 11s Squall. Early Sunders and Shadow damage are folded into this estimate. Normal damage resumes at Smash. Both the reduced damage and the Execute gain are estimates. Movement and missed uptime can shift these numbers.');
 }
-for(const name of ['hpSquall','seenHp','execPlan','finishPlan'])byId(name).addEventListener('input',paceDisplay);
-byId('hpClear').onclick=()=>{byId('seenHp').value='';paceDisplay()};
+for(const name of ['hpSquall','seenHp','execPlan','finishPlan'])byId(name).addEventListener('input',rebuild);
+byId('hpClear').onclick=()=>{byId('seenHp').value='';rebuild()};
 
 function draw(){
- paceDisplay();
  let scale=a=>a*100/240+'%';
  const lane=(name,css,data)=>'<span class="name">'+name+'</span><div class="lane '+css+'">'+data+(css==='axis'?'':'<i class="pointer"></i>')+'</div>';
  const seg=(a,b,c,cls,txt='')=>'<b class="'+cls+'" style="left:'+scale(a)+';width:'+scale(b-a)+';--bc:'+color(c)+'">'+txt+'</b>';
  let lines=lane('Combat','axis',Array.from({length:9},(_,i)=>'<span style="left:'+scale(i*30)+'">'+f(i*30)+'</span>').join(''));
  let tanks='';
- starts.forEach((a,i)=>{
-  let b=Math.min(qs[i],240);
-  tanks+=seg(a,b,tankColor[i],'','<span class="fullName">'+tank[i]+'</span><span class="miniName">'+['Jak','Jak','OT','Jak','Pal'][i]+'</span>' );
-  if(b<240)tanks+=seg(b,Math.min(b+11,240),'frost','out');
- });
+ const fieldEnd=Math.max(240,defense.finish);
+ const guide=defense.finish<240?tactics(defense.windows,defense.final,fieldEnd):defense;
+ for(const {a,b,i} of guide.segments){
+  if(a>=240)break;
+  const span=Math.min(240,b)-a;
+  const mini=['Jak','OT','','Pal'][i];
+  const label=span>=24?'<span class="fullName">'+kit.names[i]+'</span><span class="miniName">'+mini+'</span>':span>6?mini:'';
+  tanks+=seg(a,Math.min(240,b),tankColor[i],'',label);
+ }
+ for(const at of qs)if(at<240)tanks+=seg(at,Math.min(240,at+11),'frost','out');
  lines+=lane('Tank','tank',tanks);
+ lines+=lane('Wall','wall',defense.walls.filter(w=>w.at<240).map(w=>seg(w.at,Math.min(w.end,240),tankColor[w.i],'dash guardBar')).join(''));
  let auras='';
  starts.forEach((a,i)=>{
   let b=Math.min(qs[i],240);
@@ -1295,8 +1336,8 @@ function draw(){
  });
  lines+=lane('Aura','aura',auras);
  for(const pl of plans){
-  if((pl.isTank&&r>1)||(!pl.isTank&&(r===1||r>5)))continue;
-  let prefix=r?'':pl.isTank?'Jake ':'DPS ';
+  if(r&&(pl.isTank?r!==1:pl.pal?r!==4:![2,3,5].includes(r)))continue;
+  let prefix=r?'':pl.isTank?'Jake ':pl.pal?'Pal ':'DPS ';
   const bar=(a,life,c,kind)=>{const end=Math.min(a+life,qs.find(z=>z>a)??240,240);return seg(a,end,c,'dash '+kind)};
   if(pl.team.length||pl.finalOil.length){
    let oils=pl.oil.map(x=>bar(x,15,'oil','firstOil')).join('')+pl.refresh.map(x=>bar(x,15,'oil','extraOil')).join('');
@@ -1312,7 +1353,7 @@ function draw(){
  }
  if(isMelee())lines+=lane(r?'Potions':'Melee','pot others',pin(75)+pin(195,isWar()?'last':''));
  byId('track').innerHTML=lines;drawPotionOrder();
- byId('track').setAttribute('aria-label','Raid overview. Devotion in melee, Frost Resistance Aura from Squall through Smash. '+starts.map((a,i)=>tank[i]+' at '+f(a)).join(', ')+'. '+postOpener()+' '+(goAt===null?'GO delayed.':goConfirmed?'GO at '+f(goAt)+'.':'Wait for threat.')+' '+potionLines().join(' '));
+ byId('track').setAttribute('aria-label','Raid overview. Devotion in melee, Frost Resistance Aura from Squall through Smash. '+guide.segments.filter(w=>w.a<240).map(w=>owner(w.a)+' at '+f(w.a)).join(', ')+'. '+postOpener()+' '+(goAt===null?'GO delayed.':goConfirmed?'GO at '+f(goAt)+'.':'Wait for threat.')+' '+potionLines().join(' '));
 }
 function potionLines(){
  const lines=[];
@@ -1338,21 +1379,24 @@ function makePost(){
  lines.push('−0:10 Ruth centers frost totem. Check +60. Devotion up.',postOpener(),'Spread >5 yd.',
  '**Squall** Frost Aura. Run >20 yd through Smash. Shield up. Top off next tank. Leave ice. Devotion when safe.',
  lead||r===7?hcall:r===2||r===3?selfHeal(r)+' Keep moving. Call Ronnie if low.':recoverySummary(r));
- for(let i=0;i<4;i++)lines.push(f(qs[i])+' → '+f(starts[i+1])+'  Squall '+(i+1)+' • '+['Jaketroll stays','Theythem taunts','Jaketroll taunts with old stacks','Bongclam judges Seal of Fury within 10 yd'][i]+'.');
+ for(let i=0;i<4;i++)lines.push(f(qs[i])+' → '+f(starts[i+1])+'  Squall '+(i+1)+' • '+owner(starts[i+1])+(i===1?' taunts':' holds')+'.');
+ for(const w of defense.walls)lines.push(f(w.at)+'–'+f(w.end)+' '+kit.names[w.i]+' Shield Wall ~'+w.stacks+' stacks.'+(w.i===1?' Ready at 11. Aim for the last 12s.':''));
+ lines.push('Est. stacks • '+defense.actors.map(i=>kit.names[i]+' '+defense.stacks(i,defense.finish)).join(' / '));
  if(custom){
   const oil=withItem(8956,5),refresh=withItem(8956,10),fast=withItem(12450,4),last=withItem(12450,1,1);
   if(oil.length||fast.length)lines.push('Use packed openers only. Jaketroll ~0:02, DPS on GO.');
   if(oil.length)lines.push(addNames(oil)+'Immolation at opener and safe returns.');
   if(refresh.length)lines.push(addNames(refresh)+'Refresh after 15s in melee.');
-  if(fast.length)lines.push(addNames(fast)+'Flurry at opener, +60/+120s if ready, then after Smash 4.');
-  if(last.length)lines.push(addNames(last)+'Save the only Flurry for after Smash 4.');
-  lines.push('Miss? Jaketroll holds. Run out on extra Squalls.');
+  if(fast.length)lines.push(addNames(fast)+'Flurry at opener, +60/+120s if ready, then on burn. Bongclam saves one for threat at 20%.');
+  if(last.length)lines.push(addNames(last)+'Save the only Flurry for burn. Bongclam uses it on confirmed threat.');
+  lines.push('Miss? Theythem holds. Run out on extra Squalls.');
  }else{
- if(meleeAt(1).length)lines.push('**Team+** Oil + Flurry ~0:02 for Jaketroll, GO for DPS. Oil on safe returns.'+(meleeAt(2).length?' Sweat refreshes +15s from own use.':''),'Flurry +60/+120s if ready. Save one for Smash 4. Bare uses only the last.');
+ if(meleeAt(1).length)lines.push('**Team+** Oil + Flurry ~0:02 for Jaketroll, GO for DPS. Oil on safe returns.'+(meleeAt(2).length?' Sweat refreshes +15s from own use.':''),'Flurry +60/+120s if ready. Save one for burn. Bongclam uses it on confirmed threat.');
  else if(melee)lines.push('Bare melee hold Flurry for the burn.');
- lines.push('Miss? Jaketroll holds. Run out on extra Squalls.');
+ lines.push('Miss? Theythem holds. Run out on extra Squalls.');
  }
- lines.push('Smash 4 • Taunt first. Verify threat after 3s.'+(lead||r===4?' '+paladinFinish()+' Maintain Seal of Fury past '+f(sealRefresh())+'.':''));
+ lines.push('20% HP'+(pace.handoff!=null?' (~'+f(pace.handoff)+')':'')+' • Bongclam judges Seal of Fury. Wait for Smash if moving. Verify threat after 3s, then all warriors Execute.'+(lead||r===4?' '+paladinFinish():''));
+ if((war||lead)&&pace.handoff!=null)lines.push('Mighty Rage and Fury Death Wish in melee when ready.');
  if(lead||r===1)lines.push('Jake • Berserking again if ready once Bongclam holds.');
  if(needsRage())lines.push('Drink at ≤25 rage, then Execute.');
  if(extra.checked)lines.push('**Tested Escape** Within 20 yd. Pause for Squall.',slots.filter(s=>!r||s.who===r).map(s=>f(s.a)+' '+(!r?short[s.who]+'→':'→')+s.to).join(' / '));
@@ -1378,15 +1422,18 @@ function currentIdx(s){let x=0;while(x<cues.length-1 && cues[x+1].sec<=s)x++;ret
 function paint(){
  showGate();showBurn();updateH();updateMana();
  const now=Math.floor(t),i=currentIdx(t),cue=cues[i],nx=cues[i+1],id=String(i);
+ const pending=pace.handoff!=null&&t>=pace.handoff&&(tauntAt==null||t<tauntAt);
+ const status=pending?'Theythem holds until Bongclam confirms threat':tankStatus(defense,t,kit.names);
+ set('guardNow',pending?status:status?'Projected · '+status:now>=defense.finish&&now<240?'Forecast ended · Follow actual HP and casts':'');
  set('clock',f(now));set('state',now>=240?'Target reached':running?(now<0?'Countdown':'Running'):(now===0?'Ready':'Paused'));
  if(latest!==id){
   latest=id;
   const head=cue.parts.map(k=>k.h).join(' + ');
   const detail=cue.parts.map(k=>k.desc).join(' ');
   const moves=qs.findIndex(q=>now>=q&&now<q+11);
-  let title=now<0?'Before pull':now===240?'4:00 target':moves!==-1?'Out until Smash '+(moves+1):'Tank · '+tank[starts.filter(a=>a<=now).length-1];
+  let title=now<0?'Before pull':now===240?'4:00 rehearsal':moves!==-1?'Out until Smash '+(moves+1):pending?'Verify the handoff':'Tank · '+owner(now);
   let pullin=moves!==-1;
-  let auraCall=now<0?'Devotion at pull · Check +60 from Ruth':pullin?'Frost Resistance Aura · Keep through Smash':now>=starts[4]?'Taunt first · Devotion when covered':now>=starts[1]?'Devotion once Ruth covers all seven':'Devotion Aura';
+  let auraCall=now<0?'Devotion at pull · Check +60 from Ruth':pullin?'Frost Resistance Aura · Keep through Smash':now>=starts[1]?'Devotion once Ruth covers all seven':'Devotion Aura';
   set('auracall',auraCall);
   byId('auracall').style.color=color(pullin?'frost':'ot');
   set('stage',title+'  /  '+f(cue.sec));set('cue',head);

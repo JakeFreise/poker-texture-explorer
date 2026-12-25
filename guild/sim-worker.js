@@ -1,7 +1,7 @@
 // The local Go runtime binds to globalThis inside this module worker only.
 import './wow/wasm_exec.js';
 import {buildDatabase} from './db.js?v=1';
-import {runOne} from './sim-input.js?v=1';
+import {runOne} from './sim-input.js?v=3';
 
 async function read(name){
  const res=await fetch(new URL('./wow/'+name,import.meta.url),{credentials:'omit'});

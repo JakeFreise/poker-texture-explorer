@@ -1,3 +1,4 @@
+import {pickupAt} from './tank-plan.js?v=1';
 // Assignments use roster indices. Only the kit and original script use job slots.
 import {potionPlan,potionIds} from './slots.js?v=pull5';
 import {qtyIds,spellKey} from './encounter.js?v=3';
@@ -8,7 +9,8 @@ const isWarrior=m=>m&&(m.slot>=0&&m.slot<3||m.slot===-1&&/\bwarrior\b/i.test(m.r
 const isPaladin=m=>m&&(m.slot===3||m.slot===-1&&/\bpaladin\b/i.test(m.role));
 export function defaultRaid(plan){
  const opener=slotIndex(plan,0);
- const phases=[0,1,0,3].map((slot,j)=>{
+ const auto20=plan.c.strategy==='wall20'&&[0,1,3].every(slot=>slotIndex(plan,slot)>=0);
+ const phases=(auto20?[0,1,1,3]:[0,1,0,3]).map((slot,j)=>{
   const at=plan.c.first+j*51;
   return {at,end:at+11,tank:slotIndex(plan,slot),lag:0};
  });
@@ -22,7 +24,7 @@ export function defaultRaid(plan){
    return [{at:id===13442?'burn':at,id}];
   });
  });
- return {start:'',interval:51,length:11,opener,secure:3,phases,potions};
+ return {start:'',interval:51,length:11,opener,secure:3,phases,potions,...(auto20?{auto20:true}:{})};
 }
 export function checkRaid(raid,plan){
  const actor=i=>range(i,-1,plan.members.length-1);
@@ -56,13 +58,29 @@ export function checkRaid(raid,plan){
   }
   return uses;
  });
- return {start,interval,length,secure,opener,phases,potions};
+ const auto20=raid.auto20===true&&phases.length===4&&opener>=0&&opener===slotIndex(plan,0)&&
+  phases.every((q,j)=>q.lag===0&&q.tank>=0&&q.tank===slotIndex(plan,[0,1,1,3][j]));
+ return {start,interval,length,secure,opener,phases,potions,...(auto20?{auto20:true}:{})};
 }
 export function raidWindows(raid){
  const all=raid.phases.slice(),last=all.at(-1);
  if(last&&range(raid.interval,2))for(let at=last.at+raid.interval;at<=max;at+=raid.interval)
   all.push({at,end:at+raid.length,tank:last.tank,lag:0});
  return all;
+}
+// Leave the editable phase template untouched. Recompute pickup from this
+// forecast's first 20% crossing, including late kills after extra Squalls.
+export function resolveTwenty(source,twenty){
+ if(!source.auto20)return source;
+ const windows=raidWindows(source),at=pickupAt(windows,twenty,source.secure);
+ const ot=source.phases[1].tank,pal=source.phases[3].tank;
+ const phases=[];
+ for(const [j,w] of windows.entries()){
+  if(j>=source.phases.length&&(at==null||phases.at(-1).tank===pal))break;
+  const active=at!=null&&at<(windows[j+1]?.at??Infinity);
+  phases.push({...w,tank:j===0?source.opener:active?pal:ot,lag:active?Math.max(0,at-w.end):0});
+ }
+ return {...source,phases,pickup20:at};
 }
 export function raidPhase(raid,t){
  let tank=raid.opener,smash=0,returned=false;
@@ -80,7 +98,7 @@ export function raidPhase(raid,t){
 export function meleeReady(raid,t){
  for(const q of raidWindows(raid)){
   if(t<q.at)break;
-  if(t<q.end+q.lag)t=q.end+q.lag;
+  t=Math.max(t,q.end+(raid.auto20?0:q.lag));
  }
  return t;
 }
@@ -91,7 +109,7 @@ const potionInfo={
  13442:['Mighty Rage Potion',24,true]
 };
 export function raidActions(plan,model){
- const {members,script,c}=plan,raid=plan.raid??defaultRaid(plan);
+ const {members,script,c}=plan,raid=model.raid??plan.raid??defaultRaid(plan);
  const windows=raidWindows(raid),finish=Math.min(max,model.kill??max),marks=[];
  const burnTank=model.execute==null?-1:raidPhase(raid,model.execute).tank;
  const add=(i,t,name,kind='open',window=8,conditional=false)=>{
@@ -109,16 +127,17 @@ export function raidActions(plan,model){
   job(3,q.end,'Devotion Aura','buff',12,true);
   const changed=q.tank!==prev&&q.tank>=0;
   const pickup=q.end+(changed?q.lag:0);
-  returns.push(pickup);
+  returns.push(raid.auto20?q.end:pickup);
   if(changed){
    lastChange=pickup;
    if(isPaladin(members[q.tank])){
-    add(q.tank,q.at,'Seal of Fury','swap',14,true);
+    add(q.tank,raid.auto20?Math.max(q.at,pickup-12):q.at,'Seal of Fury','swap',14,true);
     add(q.tank,pickup,'Judgement','swap',15);
    }else add(q.tank,pickup,'Taunt','swap',15);
   }
   prev=q.tank;
  }
+ for(const w of model.defense?.walls??[])add(w.i,w.at,'Shield Wall','buff',10,true);
  const opener=raid.opener;
  const clone=members[opener]?.slot===0&&script.deceit,pickup=clone?script.pickup:3;
  for(const [i,m] of members.entries()){
@@ -137,7 +156,7 @@ export function raidActions(plan,model){
  job(5,clone?3:c.go,'Mind Blast','open',10,true);
 
  // Never renew in a movement window or before a delayed tank pickup.
- const handoff=lastChange?model.handoff??lastChange:0;
+ const handoff=raid.auto20?raid.pickup20??0:lastChange?model.handoff??lastChange:0;
  const reserve=handoff?handoff+raid.secure:model.execute;
  const earlySwap=handoff>0&&raid.phases.some(q=>q.at>handoff);
  const lastReturn=raid.phases.at(-1)?.end??0;
@@ -156,21 +175,31 @@ export function raidActions(plan,model){
    // The incoming paladin lines Flurry up with their pickup. For an
    // early swap, everyone else can keep cycling and use the final charge
    // on the last return. Continue using any remaining charges after pickup.
-   const aim=earlySwap&&i!==raid.phases.at(-1)?.tank&&lastReturn<finish?lastReturn:reserve;
+   const aim=earlySwap&&i!==raid.phases.at(-1)?.tank&&lastReturn<finish?Math.max(lastReturn,reserve):reserve;
    const burn=aim!=null?next(Math.max(first,aim)):null;
    const savedOil=reserve==null?0:Math.min(oil,refresh?2:1);
+   const target=raid.auto20&&i===raid.phases.at(-1)?.tank&&reserve!=null?next(reserve):null;
+   let targetUsed=false;
    const savedFlurry=reserve==null?0:Math.min(flurry,1);
    let oilReady=first;
    for(const s of spans){
     if(!oil||s.end<=first)continue;
-    const t=Math.max(oilReady,s.start,first);
+    let t=Math.max(oilReady,s.start,first);
+    const here=target!=null&&target>=s.start&&target<s.end;
+    if(here&&(t+15>target||oil<=savedOil))t=target;
+    if(raid.auto20&&target==null&&reserve!=null&&t>=handoff&&t<reserve)t=reserve;
     if(t>=s.end)continue;
     for(let j=0;j<(refresh?2:1)&&oil;j++){
      const at=t+j*15;
      if(at>=s.end)break;
      if(reserve!=null&&at<reserve&&(oil<=savedOil||at+15>reserve))break;
+     if(at===target)targetUsed=true;
      add(i,at,'Oil of Immolation','buff',j?9:10,!!j);
      oil--;oilReady=at+15;
+    }
+    if(here&&!targetUsed&&oil&&oilReady<=target){
+     add(i,target,'Oil of Immolation','buff',10);
+     oil--;oilReady=target+15;
     }
    }
    let at=next(first);
@@ -188,6 +217,7 @@ export function raidActions(plan,model){
   if(plan.fit?.temporal&&(m.slot===1||m.slot===2)){
    let wish=meleeReady(raid,c.go);
    for(let n=0;n<4&&wish<finish;n++){
+    if(raid.auto20&&n>0&&handoff)wish=meleeReady(raid,Math.max(wish,handoff+raid.secure));
     if(handoff&&wish>=handoff&&wish<handoff+raid.secure)wish=meleeReady(raid,handoff+raid.secure);
     if(raidPhase(raid,wish).tank!==i)add(i,wish,'Death Wish','buff',12,true);
     wish=meleeReady(raid,wish+180);

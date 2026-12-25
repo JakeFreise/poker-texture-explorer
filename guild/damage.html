@@ -7,11 +7,11 @@
 <meta name="referrer" content="no-referrer">
 <script type="module">
 const q=new URLSearchParams(location.search);
-if(q.has('guild')||q.has('code')||q.has('error'))await import('./guild.js?v=5');
-else await import('./damage.js?v=3');
-</script></head>
+if(q.has('guild')||q.has('code')||q.has('error'))await import('./guild.js?v=6');
+else await import('./damage.js?v=4');
+</script><link rel="stylesheet" href="./tank-plan.css?v=1"></head>
 <body>
-<header><nav><a class="brand" href="./"><img src="logo.svg" alt="">blob<span>.</span>ink</a><div><a href="./?view=matrix">Raid matrix</a><a href="./clock.html?rev=9">Raid clock</a><a href="#setup">WoWSims ↓</a></div></nav></header>
+<header><nav><a class="brand" href="./"><img src="logo.svg" alt="">blob<span>.</span>ink</a><div><a href="./?view=matrix">Raid matrix</a><a href="./clock.html?rev=10">Raid clock</a><a href="#setup">WoWSims ↓</a></div></nav></header>
 <main>
 <section class="hero"><div class="eyebrow">BARROW DEEPS &nbsp; / &nbsp; CHILLHOWL &nbsp; / &nbsp; 7 PLAYERS</div>
 <h1>Damage timeline</h1>
@@ -19,6 +19,7 @@ else await import('./damage.js?v=3');
 <p>Set the plan before the pull. Compare damage, casts and cooldowns on the same clock.</p></section>
 <div id="statusbar" class="between"><span id="status"></span><div class="group"><a href="#setup">Edit forecast</a><button id="topLock">Lock forecast</button><button id="topDemo">Try a sample wipe</button><a id="logLink" href="#pull">Compare a pull</a></div></div>
 <section class="metrics" id="metrics" aria-label="Forecast summary"></section>
+<section class="card" id="tankPlan"></section>
 <p id="caution">These targets use WoWSims’ default buffs. Alpaca’s import had an empty off-hand. <a href="#setup">Review the assumptions ↓</a></p>
 <section class="card plot" id="report">
 <div class="between"><h2>Fight timeline</h2><span id="reportName">Plan only</span></div>
@@ -91,7 +92,7 @@ else await import('./damage.js?v=3');
 <p>On Dec 25, 2026, we imported six US PvP Armory builds into WoWSims Forever Phase 1 Alpha. We ran each independently against a stationary level 63 Beast with 3,731 armor for 240 seconds, with no duration variation and a 20% Execute window. We used the sim’s rotation, buffs, debuffs and consumables for each build. They differ from this seven-player group and don’t sync to the shopping matrix. The sim values are a snapshot. Re-run a character after gear changes.</p>
 <p>The default divides the <a href="https://zephras.com/forever/enUS/npc/259867/" target="_blank" rel="noopener noreferrer">533,456 boss HP</a> among the six attackers to hit a four-minute kill. The common percentage is a pacing assumption. It doesn’t predict player skill or the actual kill time. Ronnie starts at zero damage. Jake’s sim assumes generic incoming attacks.</p>
 <p>Before GO, Jake and Tabbi deal 80% of their modeled rate, the Fury warriors 20%, Bongclam and Ruth 25%. Every 51 seconds there are 11 seconds out, with only 35% of Tabbi’s rate continuing. The tank percentages retain that share of normal DPS while holding Chillhowl. Jaketroll’s tank rate is the baseline even when off tank.</p>
-<p>The warrior burn starts at or below 20% once Bongclam has had three seconds after Smash 4. To avoid adding the entire bonus twice, we assume stationary warrior means already include 20% of the fight at the higher rate. Traces keep their own burn and revert to the mean after four minutes. Extra Squalls continue through ten minutes. No separate bonus for consumables, no deaths or failed taunts in the forecast.</p>
+<p>The warrior burn starts at or below 20% once Bongclam has held threat for three seconds. Theythem takes over at Smash 2 and holds until the HP call. If the call falls during Squall, wait for Smash. To avoid adding the entire bonus twice, we assume stationary warrior means already include 20% of the fight at the higher rate. Traces keep their own burn and revert to the mean after four minutes. Extra Squalls continue through ten minutes. No separate bonus for consumables, no deaths or failed taunts in the forecast.</p>
 <p>We compare equal elapsed seconds from pull, including on wipes. A pull ending mid-phase gets a final partial window. These are damage targets, not evidence of a missed ability. <a href="https://github.com/wowsims/forever" target="_blank" rel="noopener noreferrer">WoWSims Forever source ↗</a></p>
 </details>
 </section>
