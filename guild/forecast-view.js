@@ -1,6 +1,7 @@
+import {applies} from './sim-input.js?v=1';
 import {newFit,setSim,simFor,baseSim,labels,sum,dutyOf} from './calibrate.js?v=1';
 import {defaultRaid,raidWindows,raidPhase} from './raid-cues.js?v=1';
-import {groupOf} from './guild-plan.js?v=2';
+import {groupOf} from './guild-plan.js?v=3';
 import {people,readSim,defaults,simDps} from './projection.js?v=1';
 import {tiers} from './plan.js?v=pull5';
 const esc=s=>String(s??'').replace(/[&<>"']/g,k=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[k]));
@@ -112,13 +113,13 @@ export function renderForecast(el,plan,model,pull,mix,disabled,change,inspect){
  '<fieldset '+(disabled?'disabled':'')+'><div class="group"><label>Unpaired sims % <input type="number" min="0" max="200" step="any" data-setting="fallback" value="'+(+fit.fallback.toFixed(2))+'"></label>'+
  '<button type="button" id="targetFit">Use original 4:00 factor</button><select id="fitPlayer" aria-label="Sim recipient">'+names+'</select><button id="fitLoad">Import WoWSims result</button><input hidden id="fitFile" type="file" accept=".json,.txt,.log"></div></fieldset>'+
  '<div class="tablewrap"><table><thead><tr><th>Player</th><th>Party</th><th>Duty</th><th>Sim now</th><th>Logged<br>Log / sim</th><th>Fight DPS</th><th>Damage over time</th></tr></thead><tbody>'+members+'</tbody></table></div>'+
- '<p>Click a name to inspect the timeline. Each small chart has its own DPS scale. The log ratio is time-weighted. Changing a sim activates the forecast. Set party-specific sims below to model a group move. Changing duty clears the previous fit for that player.</p>'+
- '<p>Default sims use independent buff settings. Alpaca’s original sim had an empty off-hand. A healer contributes zero modeled DPS.</p>'+
+ '<p>Click a name to inspect the timeline. Each small chart has its own DPS scale. The log ratio is time-weighted. Changing a sim activates the forecast. Auto-sim uses the current party. Switch it off for manual results and party overrides. Changing duty clears the previous fit for that player.</p>'+
+ '<p>Auto-sim uses the raid’s buff providers. The original benchmarks use separate default buffs. A healer contributes zero modeled DPS.</p>'+
  '<details class="alternates" '+(altOpen?'open':'')+'><summary>Party-specific sims and tank DPS</summary><p>Enter WoWSims results for each party’s buffs. Switching a player between parties uses that party’s result. A blank uses their base sim. Replacing the base sim clears that player’s overrides. Tank % is relative to normal DPS while holding the boss. The main tank’s sim already includes tank gear.</p><div class="tablewrap"><table><thead><tr><th>Player</th><th>Base sim</th>'+parties.map(j=>'<th>G'+j+' sim</th>').join('')+'<th>Tank %</th></tr></thead><tbody>'+
  plan.members.map((m,i)=>dutyOf(m)==='healer'?'':'<tr><td>'+esc(m.name)+'</td><td>'+num(baseSim(plan,i))+'</td>'+parties.map(j=>'<td><input data-setting="party" data-group="'+j+'" data-i="'+i+'" type="number" step="any" min="0" max="20000" aria-label="Group '+j+' sim for '+esc(m.name)+'" placeholder="Base" value="'+(m.partySims?.[j]??'')+'"></td>').join('')+'<td><input data-setting="tankPct" data-i="'+i+'" type="number" step="any" min="0" max="150" aria-label="Tank percent for '+esc(m.name)+'" placeholder="'+(dutyOf(m)==='tank'?100:m.slot===3?plan.c.ret:plan.c.ot)+'" value="'+(m.tankPct??'')+'"></td></tr>').join('')+'</tbody></table></div></details>'+
  '<details class="assumptions"  '+(settings?'open':'')+'><summary>Model and damage by phase</summary>'+
  '<p>Each sample keeps the sim from the day of the pull. We divide boss damage by that sim and by the modeled exposure on the old clock. Each new second uses the current sim times a single phase rate. A fight average sets the scale. Event logs also shape the phases, with eight seconds of model weight per observed phase. Totals are normalized back to the observed damage. Movement is counted once.</p>'+
- '<p>Item IDs do not specify the full impact of group buffs, gear and potion use. Enter the sim for that setup. The model treats Squalls as timed events, and gates the coordinated burn on both 20% HP and threat after the last planned handoff.</p>'+
+ '<p>Check the WoWSims inputs above for excluded items. The simulation does not model every custom ability or threat check. The model treats Squalls as timed events, and gates the coordinated burn on both 20% HP and threat after the last planned handoff.</p>'+
  (enabled?'<div class="tablewrap"><table><thead><tr><th>DPS</th>'+labels.map(x=>'<th>'+x+'</th>').join('')+'</tr></thead><tbody>'+ready.map((p,i)=>'<tr><td>'+esc(plan.members[i].name)+'</td>'+p.rates.map((r,j)=>'<td>'+num(dutyOf(plan.members[i])==='healer'?0:r*p.sim)+'<small>'+(p.seconds[j]?Math.round(p.seconds[j])+'s logged':'Modeled')+'</small></td>').join('')+'</tr>').join('')+'</tbody></table></div>':'')+'</details></details>'+
  '<p role="status" id="fitNotice"></p></div>'+
  '<section class="card lab"><div class="between"><h2>Chillhowl health</h2><div class="group"><span class="ice">Plan</span>'+(pull&&!pull.castOnly?'<span class="gold">Pull</span>':'')+'<span class="shade">Squall</span><span class="burnLabel">20% HP</span></div></div>'+
@@ -151,6 +152,11 @@ export function renderForecast(el,plan,model,pull,mix,disabled,change,inspect){
  };
  el.querySelector('#toggleFit').onclick=()=>{if(!enabled)el.querySelector('.controlBody').open=true;change(p=>{activate(p);p.fit.enabled=!enabled})};
  el.querySelector('#targetFit').onclick=()=>change(p=>{activate(p);p.fit.fallback=defaults().dps[0]/simDps[0]*100});
+ if(enabled&&plan.autoSim){
+  for(const field of el.querySelectorAll('[data-setting=sim],[data-setting=party]'))if(applies(plan.members[+field.dataset.i]))field.disabled=true;
+  el.querySelector('#fitLoad').disabled=true;
+  el.querySelector('#fitLoad').title='Turn off Auto-sim before importing manual DPS.';
+ }
  for(const field of el.querySelectorAll('[data-setting]'))field.onchange=()=>{
   const i=+field.dataset.i,k=field.dataset.setting;
   if(!field.checkValidity()||field.value===''&&!['party','tankPct'].includes(k)){fail(Error('Check this input.'));return}

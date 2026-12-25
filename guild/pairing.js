@@ -1,4 +1,4 @@
-import {keyOf, dutyOf, newFit, addRecord, eventRecord, summaryRecord, checkPull} from './calibrate.js?v=1';
+import {simFor, keyOf, dutyOf, newFit, addRecord, eventRecord, summaryRecord, checkPull} from './calibrate.js?v=1';
 import {people} from './projection.js?v=1';
 
 const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -68,11 +68,11 @@ function matchRows(plan,pull,mix,records){
  const missing=plan.members.filter((_,i)=>!rows.some(r=>r.i===i)).map(x=>x.name);
  const warn=[names.length?'Unmatched in log · '+esc(names.join(', ')):'',missing.length?'Missing from log · '+esc(missing.join(', ')):'',unknown?'Unassigned damage · '+number(unknown)+' excluded':''].filter(Boolean);
  const eligible=rows.filter(r=>!r.reason);
- const html='<p>Match the character, spec and assignment. Check only players whose historical sim you can confirm. Training creates a new draft and closes the comparison.</p>'+
+ const html='<p>The fields start with this forecast’s sim means. Keep them only if the gear, buffs and assignment match that pull. Select the players you can verify. Training creates a new draft and closes the comparison.</p>'+
   warn.map(msg=>'<p class="gold">'+msg+'</p>').join('')+
   (rows.length?wrap('Pull matches',['Player','Boss DPS','Historical sim DPS','Include'],rows.map(({i,name,actor,dps,reason})=>
    '<tr><td>'+esc(name)+(name===actor?'':'<small>'+esc(actor)+'</small>')+'</td><td>'+number(dps)+'</td>'+
-   (reason?'<td colspan="2">'+reason+'</td>':'<td><input name="sim'+i+'" type="number" step="any" min="1" max="20000" aria-label="Historical sim DPS for '+esc(name)+'"></td><td><input type="checkbox" name="use'+i+'" aria-label="Include '+esc(name)+'"></td>')+'</tr>').join('')):'')+
+   (reason?'<td colspan="2">'+reason+'</td>':'<td><input name="sim'+i+'" type="number" step="any" min="1" max="20000" value="'+(plan.fit?.enabled&&simFor(plan,i)>0?Number(simFor(plan,i).toFixed(4)):'')+'" aria-label="Historical sim DPS for '+esc(name)+'"></td><td><input type="checkbox" name="use'+i+'" aria-label="Include '+esc(name)+'"></td>')+'</tr>').join('')):'')+
   (eligible.length?'<div class="group"><button type="submit" class="primary">Train next plan</button></div>':'<p>No eligible matches. A player needs a matching name, boss damage and no death.</p>');
  return {eligible,html};
 }

@@ -41,6 +41,7 @@ function member(x){
  return m;
 }
 export function applyBuilds(plan,builds,rows){
+ plan.shopping=checkedShopping(rows);
  const kits=snapshot(rows),raid=plan.raid,prior=defaultRaid(plan);
  const info={applied:0,stale:0,kits:0};plan.fit??=newFit();plan.fit.enabled=true;
  for(const [i,m] of plan.members.entries()){
@@ -67,6 +68,16 @@ export function applyBuilds(plan,builds,rows){
  }
  return info;
 }
+export function checkedShopping(rows){
+ if(!Array.isArray(rows)||rows.length!==7)throw Error('Expected seven shopping lists.');
+ return rows.map((row,j)=>{
+  const {tier,recovery,extras,version,slots}=row;
+  if(![null,0,1,2].includes(tier)||![0,1,2,3].includes(recovery)||![0,1].includes(extras)||!Number.isSafeInteger(version)||version<0||
+    !slots||typeof slots!=='object'||Array.isArray(slots)||Object.keys(slots).length>120||
+    Object.entries(slots).some(([k,v])=>!/^\d{1,8}$/.test(k)||!Number.isSafeInteger(v)||Math.abs(v)>99999999))throw Error('Invalid shopping choices.');
+  return {tier,recovery,extras,version,...(row.preview===true?{preview:true}:{}),slots:{...slots},player:people[j].alias.toLowerCase()};
+ });
+}
 export function checkPlan(p){
  const ok=(s,n)=>typeof s==='string'&&s.trim().length>0&&s.length<=n;
  if(!p||!ok(p.title,100)||!Array.isArray(p.members)||p.members.length<1||p.members.length>maxPlayers||
@@ -77,6 +88,9 @@ export function checkPlan(p){
  if(!Array.isArray(p.marks)||p.marks.length>5000||!p.marks.every(x=>x&&ok(x.name,160)&&Number.isInteger(x.i)&&x.i>=-1&&x.i<p.members.length&&Number.isFinite(x.t)&&x.t>=0&&x.t<=600))throw Error('Invalid planned cast. Check the player, spell name and time.');
  const safe={title:p.title.trim(),members:p.members.map(member),
    c:validated(p.c),script:validateScript(p.script),marks:p.marks.map(({i,t,name})=>({i,t,name:name.trim()})),from:ok(p.from,200)?p.from:null};
+ if(p.shopping)safe.shopping=checkedShopping(p.shopping);
+ if(p.autoSim===true)safe.autoSim=true;
+ if([100,500,2000].includes(p.samples))safe.samples=p.samples;
  if(p.fit)safe.fit=validateFit(p.fit,safe.members);
  if(p.raid)safe.raid=checkRaid(p.raid,safe);
  return safe;

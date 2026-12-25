@@ -1,13 +1,15 @@
 import {defaultRaid,raidWindows,raidPhase} from './raid-cues.js?v=1';
-import {renderSheet} from './run-sheet.js?v=1';
-import {fetchTeam,mountLoadout} from './loadout.js?v=1';
-import {renderForecast} from './forecast-view.js?v=1';
+import {mountSims,enabled,refreshTeam,previewKit} from './auto-sim.js?v=1';
+import {cached} from './sync.js?v=pull5';
+import {running,renderSheet} from './run-sheet.js?v=2';
+import {fetchTeam,mountLoadout} from './loadout.js?v=2';
+import {renderForecast} from './forecast-view.js?v=2';
 import {renderRaid} from './raid-editor.js?v=1';
-import {renderPairs} from './pairing.js?v=1';
+import {renderPairs} from './pairing.js?v=2';
 import {newFit,sum,dutyOf,simFor} from './calibrate.js?v=1';
 import {people} from './projection.js?v=1';
 import {makeTimeline} from './report.js?v=4';
-import {seven,checkPlan,combine,fromPull,foundry,guildModel,movement,removeMember,applyBuilds} from './guild-plan.js?v=2';
+import {seven,checkPlan,combine,fromPull,foundry,guildModel,movement,removeMember,applyBuilds} from './guild-plan.js?v=3';
 import {createLogReader} from './chill-log.js?v=4';
 import * as wcl from './wcl.js?v=2';
 const $=id=>document.getElementById(id);
@@ -25,7 +27,7 @@ $('mode').add(opt('activity','Casts / 10 sec'));
 main.className='guild';
 const route=new URLSearchParams(location.search);
 const buildIndex=people.findIndex(p=>p.alias.toLowerCase()===route.get('player')?.toLowerCase());
-for(const sheet of ['raid-editor','forecast','run-sheet']){
+for(const sheet of ['raid-editor','forecast','run-sheet','sim']){
  const link=document.createElement('link');link.rel='stylesheet';link.href=sheet+'.css?v=1';document.head.append(link);
 }
 main.innerHTML='<section class="hero"><div class="eyebrow">BARROW DEEPS &nbsp; / &nbsp; CHILLHOWL</div><h1>Guild planner</h1><p>Choose the roster and tank rotation. Project boss health and compare each pull with the plan.</p></section>'+
@@ -39,7 +41,7 @@ main.innerHTML='<section class="hero"><div class="eyebrow">BARROW DEEPS &nbsp; /
 '<p id="message" role="status"></p>'+
 '<div class="between current"><div><b id="planLabel"></b><small id="planSub"></small></div><div class="group"><button id="pin">Lock plan</button><button id="defaultPlan">Original seven</button><button id="latest">My sim plan</button><button id="blank">New plan</button></div></div>'+
 '<div class="group jumpbar"><button data-panel="builds">Player builds</button><button data-panel="lab">Groups &amp; DPS</button><button data-panel="raidSettings">Tanks &amp; potions</button><button data-panel="editor">Roster &amp; events</button><button data-panel="pairs">Log calibration</button><button data-panel="sheet">Run sheet</button><a href="#report">Timeline</a></div>'+
-'<div id="builds"></div><p id="buildStatus" role="status"></p><div id="raidSettings" class="card raidEditor"></div>'+
+'<div id="autosim"></div><div id="builds"></div><p id="buildStatus" role="status"></p><div id="raidSettings" class="card raidEditor"></div>'+
 '<section class="card" id="editor" hidden><div class="between"><h2>Planned roster</h2><button id="closeEditor">Close editor</button></div><p>Plan DPS edits switch back to manual mode. Use Groups &amp; DPS for simulated rates. Roster edits stay separate from the guild shopping list. Save a named plan to keep it in this browser and download a copy.</p>'+
 '<fieldset id="fields"><div class="group"><label>Plan name <input id="draftName" maxlength="100"></label><label>Boss HP <input type="number" id="health" min="1000" max="10000000"></label><label>GO (s) <input type="number" id="release" min="0" max="60"></label><label>Squall 1 (s) <input type="number" id="squall" min="10" max="90"></label></div>'+
 '<p>Pick an original assignment to inherit its casts, swaps and burn. New players can use a custom role and active DPS. A zero is an unset damage target or a healing assignment.</p>'+
@@ -83,13 +85,77 @@ function learn(fn){
 function onLoad(builds,rows){
  if(lock||pull)throw Error('Clear the comparison and unlock this plan before applying builds.');
  const draft=structuredClone(plan),info=applyBuilds(draft,builds,rows);
+ if(draft.autoSim)draft.members.forEach(m=>{if(m.build)m.build.stale=false});
  const next=checkPlan(draft);
  if((next.fit?.records.length??0)<(plan.fit?.records.length??0)&&!confirm('The new duties invalidate some historical pairs. Remove those pairs and apply these builds?'))return 'Left the current plan unchanged.';
- plan=next;modified=true;$('buildStatus').textContent='Using a local snapshot of the shared choices.';
+ sims.invalidate();plan=next;modified=true;$('buildStatus').textContent='Using a local snapshot of the shared choices.';
  $('lab').querySelector('.controlBody').open=true;refresh();
  return info.applied+' builds and '+info.kits+' kits applied. '+(info.stale?info.stale+' changed kits require a new sim. ':'')+'Unconfirmed shopping lists use Team Player. Review Groups & DPS below.';
 }
-mountLoadout($('builds'),{initial:buildIndex,onLoad});
+const local=new Set();
+let loading=false,requesting=false,lastUpdate=0;
+const buildUI=mountLoadout($('builds'),{initial:buildIndex,onLoad:(builds,rows)=>{
+ const msg=onLoad(builds,rows);
+ if(!msg.startsWith('Left')){
+  if(builds.length===1)local.add(people.findIndex(p=>p.alias.toLowerCase()===builds[0].player));
+  else local.clear();
+ }
+ return msg;
+},onEdit(build,slot,rows){
+ if(lock||pull||!enabled(plan))return;
+ if(running($('sheet')))throw Error('Reset the raid clock to preview a new build.');
+ const i=plan.members.findIndex(m=>m.slot===slot&&m.name===people[slot].name);
+ if(i<0)throw Error('That character is not in this plan.');
+ const draft=structuredClone(plan);
+ const m=draft.members[i];
+ m.duty=build.role;
+ const row=(draft.shopping??rows)[slot];
+ m.build={gear:build.gear,tier:row.tier,version:build.version,kitVersion:row.version,stale:false};
+ const next=checkPlan(draft);
+ if(next.fit.records.length<plan.fit.records.length&&!confirm('This duty changes which logs match the character. Drop their old samples from this draft?'))throw Error('Draft only. Duty change canceled.');
+ local.add(slot);plan=next;modified=true;refresh();
+},onKit(slot,rows,tier){
+ if(!enabled(plan)||lock||pull)return;
+ if(running($('sheet')))throw Error('Reset the raid clock before previewing a bracket.');
+ change(p=>previewKit(p,slot,rows,tier));
+},onPosted(slot){
+ local.delete(slot);lastUpdate=0;syncTeam(true);
+}});
+const sims=mountSims($('autosim'),{current:()=>({plan,frozen:lock||!!pull}),render:refresh,change,buildUI,guard(busy){
+ $('savePlan').disabled=busy;$('pin').disabled=busy||!!pull;
+ for(const b of $('sheet').querySelectorAll('[data-run=pull],[data-run=prep]'))b.disabled=busy;
+ $('metrics').setAttribute('aria-busy',String(busy));
+ $('importLog').disabled=busy;
+ $('lab').setAttribute('aria-busy',String(busy));
+ if(busy)buildUI.waiting();
+}});
+async function syncTeam(force=false){
+ if(requesting||lock||pull||!enabled(plan)||running($('sheet'))||!force&&(document.hidden||Date.now()-lastUpdate<2500))return;
+ const seq=serial;
+ const note=$('buildStatus');
+ requesting=true;
+ try{
+  const data=await fetchTeam();
+  if(lock||pull||seq!==serial||!enabled(plan)||running($('sheet')))return;
+  const {builds,rows}=data;
+  const next=refreshTeam(plan,builds,rows,local);
+  if(next!==plan||loading){
+   plan=next;buildUI.receive(data);loading=false;refresh();
+  }
+  note.textContent=builds.length+' of 7 builds posted · '+rows.filter(x=>x.tier!=null).length+' confirmed shopping lists. Live updates on. Missing builds use Armory gear and unconfirmed kits use Team Player.';
+ }catch(e){
+  if(lock||pull||!enabled(plan)||seq!==serial)return;
+  note.textContent='Guild refresh unavailable. Using the last local choices. Unconfirmed kits use Team Player.';
+  if(loading&&!plan.shopping)plan=refreshTeam(plan,[],cached(),local);
+ }finally{
+  requesting=false;lastUpdate=Date.now();
+  if(loading){loading=false;refresh()}
+ }
+}
+setInterval(()=>syncTeam(),25000);
+window.addEventListener('focus',()=>syncTeam(true));
+window.addEventListener('storage',e=>{if(e.key==='guild.chillhowl.roster.v1')syncTeam(true)});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)syncTeam()});
 document.querySelector('.jumpbar').onclick=e=>{
  const id=e.target.dataset.panel;if(!id)return;
  const div=$(id);div.hidden=false;
@@ -102,7 +168,7 @@ const savedPlan=()=>{try{const p=JSON.parse(localStorage.getItem(preset));return
 function switchPlan(next,locked=false,edit=false){
  const safe=checkPlan(next);
  if(modified&&!confirm('Replace the current unsaved draft?'))return;
- $('buildStatus').textContent='';plan=safe;modified=false;lock=locked;pull=null;attempts=[];serial++;who=-1;follow=true;engine.reset();$('editor').hidden=!edit;$('rosterView').value='both';$('filter').value='';$('laneMode').value='script';$('mode').value='rate';say('');refresh();
+ sims.reset();local.clear();loading=false;$('buildStatus').textContent='';plan=safe;modified=false;lock=locked;pull=null;attempts=[];serial++;who=-1;follow=true;engine.reset();$('editor').hidden=!edit;$('rosterView').value='both';$('filter').value='';$('laneMode').value='script';$('mode').value='rate';say('');refresh();
 }
 function refresh(){
  model=guildModel(plan);mix=combine(plan,pull,model);
@@ -114,6 +180,7 @@ function refresh(){
  $('squall').disabled=!!plan.raid;$('squall').parentElement.hidden=!!plan.raid;
  $('squall').title=plan.raid?'Adjust individual Squalls in Tanks & potions.':'First planned Squall';
  $('fields').disabled=frozen;$('pin').disabled=!!pull;$('pin').textContent=pull?'Plan held for comparison':lock?'Unlock plan':'Lock plan';
+ sims.update(plan,model,frozen,loading);
  $('planLabel').textContent=plan.title;
  $('addTarget').title='Switch to an equal split of the original 4-minute plan.';
  $('planSub').textContent=plan.members.length+' players · '+(pull?'Fixed for comparison':lock?'Locked in this browser':'Editable')+(modified?' · Unsaved':'')+(plan.from?' · Casts from '+plan.from:'');
@@ -281,7 +348,10 @@ function change(fn){
   fn(draft);
   const next=checkPlan(draft);
   if((next.fit?.records.length??0)<(draft.fit?.records.length??0)&&!confirm('This roster change removes the affected player’s calibration records. Continue?')){refresh();return}
+  const activation=!enabled(plan)&&enabled(next);
   plan=next;modified=true;who=-1;say('');refresh();
+  if(activation)syncTeam(true);
+  if(!enabled(next))$('buildStatus').textContent='Manual mode · shared edits paused.';
  }catch(e){tell(e);refresh();$('message').scrollIntoView({block:'center'})}
 }
 $('members').onchange=e=>change(p=>{
@@ -340,7 +410,10 @@ $('saved').onchange=async e=>{
  }catch(err){tell(err)}
 };
 ctrl('blank',()=>switchPlan({...seven(),title:'New Chillhowl plan',members:[{name:'Player 1',role:'Tank',slot:-1,style:'melee',dps:0}]},false,true));
-ctrl('defaultPlan',()=>switchPlan(seven()));
+ctrl('defaultPlan',()=>{
+ const next=seven();next.fit=newFit();next.autoSim=true;
+ const old=plan;switchPlan(next);if(old!==plan)syncTeam(true);
+});
 ctrl('latest',()=>{
  const sim=JSON.parse(localStorage.getItem('chill.forecast.2'));
  if(!sim)throw Error('Open the seven-player sim first, or use Original seven.');
@@ -351,6 +424,7 @@ ctrl('copyMarks',()=>switchPlan(fromPull(pull,true),false,true));
 
 
 function setPull(next){
+ if(next&&sims.pending)throw Error('Let WoWSims finish or switch to manual DPS before comparing.');
  pull=next;who=-1;follow=true;engine.reset();$('editor').hidden=true;$('filter').value='';
  $('rosterView').value=next?(next.reference?'live':'both'):'plan';
  $('laneMode').value=next?'cast':'script';$('mode').value=next?.castOnly?'activity':'rate';
@@ -437,22 +511,15 @@ async function start(){
  const saved=!example&&savedPlan();
  if(saved){plan=saved.plan;lock=saved.locked}
  const workspace=route.get('guild');
- if(!returning&&!lock&&(workspace==='forecast'||buildIndex>=0)){plan.fit??=newFit();plan.fit.enabled=true}
+ if(!returning&&!lock&&!saved&&(workspace==='forecast'||buildIndex>=0)){
+  plan.fit=newFit();plan.autoSim=true;
+ }
  $('editor').hidden=example||lock||returning||workspace==='forecast'||buildIndex>=0;
+ loading=!!(!lock&&!returning&&enabled(plan)&&!saved);
+ if(loading)$('buildStatus').textContent='Checking shared builds and shopping lists…';
  refresh();
  if(example)await loadExample();
- if(workspace==='forecast'&&!saved&&!returning&&!lock){
-  const original=plan,seq=serial;
-  const pending=()=>plan===original&&!modified&&!lock&&!pull&&serial===seq;
-  const note=$('buildStatus');
-  note.textContent='Checking shared builds and shopping lists…';
-  fetchTeam().then(({builds,rows})=>{
-   if(!pending()){note.textContent='Load team builds to refresh this draft.';return}
-   const draft=structuredClone(plan),info=applyBuilds(draft,builds,rows);
-   plan=checkPlan(draft);refresh();
-   note.textContent=info.applied+' of 7 builds loaded · '+rows.filter(x=>x.tier!=null).length+' confirmed shopping lists. '+(info.stale?info.stale+' outdated builds excluded. ':'')+'Missing builds use the original sim benchmarks. Unconfirmed kits use Team Player.';
-  }).catch(()=>{note.textContent='Shared choices unavailable. Showing the original local plan. Try Load team builds.'});
- }
+ if(!returning&&!lock&&enabled(plan))syncTeam(true);
  if(buildIndex>=0)$('builds').scrollIntoView({block:'start'});
  if(workspace==='forecast'&&location.hash==='#pairs'){$('pairs').querySelector('[data-fold=example]').open=true;$('pairs').scrollIntoView({block:'start'})}
 }

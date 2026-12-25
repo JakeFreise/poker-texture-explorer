@@ -1,0 +1,24 @@
+.guild .autosim{border-top:2px solid #7de6c1; background:linear-gradient(120deg,#112736,#101d2a 75%);margin:15px 0}
+.autosim h2{margin:4px 0 0;font-size:1.45rem}
+.autosim .eyebrow{color:#8ae7cd;letter-spacing:.1em}
+.autosim .between,.autosim .group{flex-wrap:wrap}
+.autosim .group label{display:flex;gap:10px;align-items:center;font-size:.93rem}
+.autosim [aria-pressed=true]{color:#adffe1;background:#163b36;border-color:#499b88}
+.autosim progress{width:100%;height:9px;accent-color:#70d8c6;display:block;margin:0 0 12px}
+.autosim p{margin:.6rem 0;font-size:.94rem}
+.autosim summary{font-size:.94rem}
+.autosim #simState:not(.gold){color:var(--ink)}
+.autosim #simResults details{margin:.5rem 0}
+.autosim td,.autosim th{font-size:.9rem;white-space:normal;padding:8px 9px}
+.autosim td:last-child{min-width:250px;max-width:400px}
+.autosim td:first-child{font-weight:600}
+.guild #buildStatus{font-size:.93rem;color:var(--muted);margin:12px 0}
+.guild #metrics[aria-busy=true]{opacity:.65}
+.playerBuild .gearFinder{display:grid;align-items:end;gap:10px;grid-template-columns:1fr 1.3fr 2fr auto auto;background:#122636;border-radius:10px;padding:14px;margin:16px 0}
+.gearFinder input,.gearFinder select{min-width:0;width:100%;height:41px}
+.playerBuild .buildGrid small{color:var(--ice);font-size:.82rem;min-height:2.65em;line-height:1.26;overflow-wrap:anywhere}
+.playerBuild .buildGrid{align-items:start}
+.playerBuild input:read-only{color:var(--ice)}
+@media(max-width:830px){.playerBuild .gearFinder{grid-template-columns:repeat(2,minmax(0,1fr))}.gearFinder label:nth-child(3){grid-column:1/-1}}
+@media(max-width:600px){.guild .autosim .between{align-items:start}.autosim .group{gap:8px}.autosim .group label{width:100%}.autosim .group button{padding:8px 10px}.playerBuild .gearFinder{padding:8px}}
+.playerBuild .kitPreview{max-width:340px;margin-top:18px}.guild #lab[aria-busy=true] .statsline{opacity:.65}

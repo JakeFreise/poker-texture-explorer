@@ -1,5 +1,5 @@
 import {defaultRaid} from './raid-cues.js?v=1';
-import {groupOf} from './guild-plan.js?v=2';
+import {groupOf} from './guild-plan.js?v=3';
 const states=new WeakMap();
 const potion={250955:'Potion of Beast Slaying',13456:'Greater Frost Protection Potion',13444:'Major Mana Potion',13442:'Mighty Rage Potion'};
 const pad=x=>String(x).padStart(2,'0');
@@ -36,6 +36,7 @@ export function sheetRows(plan,model,filter='all'){
   tasks:[...events].map(([action,who])=>action+(who.length?' · '+who.join(', '):''))
  }));
 }
+export const running=el=>!!states.get(el)?.active();
 export function renderSheet(el,plan,model){
  const prev=states.get(el),signature=JSON.stringify([plan,model.kill,model.execute]);
  if(prev?.signature===signature)return;
