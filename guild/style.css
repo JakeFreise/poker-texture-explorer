@@ -389,3 +389,40 @@ button.pRow:last-child{border:none}
 @media(max-width:460px){.recoverTitle{gap:4px}.recoverTitle small{font-size:.76rem}.potionLine span{font-size:.77rem}.potionLine b{padding:0}}
 
 .recoverChoices.warrior{grid-template-columns:repeat(2,minmax(0,1fr))}
+
+/* Armory links sit beside the raid plan. Only the weapon choices are editable. */
+.armDirectory,.armProfile{margin-bottom:15px;border:1px solid var(--hair);border-radius:11px;background:var(--panel)}
+.armDirectory summary,.armMember,.armMember button,.armLink,.armReview>div{display:flex;align-items:center;gap:10px}
+.armDirectory summary{cursor:pointer;list-style:none;font-size:.96rem;font-weight:650;padding:12px 17px}
+.armDirectory summary::-webkit-details-marker{display:none}
+.armDirectory summary svg{color:var(--ice)}
+.armDirectory summary span{font-size:.83rem;color:var(--mut);font-weight:400;margin-left:auto}
+.armDirectory summary::after{content:"";width:7px;height:7px;border-right:2px solid var(--ice);border-bottom:2px solid var(--ice);transform:rotate(45deg);margin:0 3px 4px 5px}
+.armDirectory[open] summary::after{transform:rotate(225deg);margin-block:5px 0}
+.armIntro{font-size:.85rem;color:var(--mut);padding:0 17px 12px}
+.armLink,.armReview button{font-weight:600;color:var(--ice)}
+.armGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+.armGrid .armMember{padding:9px 16px;border-top:1px solid var(--hair)}
+.armGrid .armMember:nth-child(even){border-left:1px solid var(--hair)}
+.armMember b,.armMember small{display:block;overflow-wrap:anywhere}
+.armMember small{font-size:.83rem;color:var(--mut)}
+.armMember button{text-align:left}
+.armMember button:hover b,.armReview button:hover{text-decoration:underline;text-underline-offset:3px}
+.armLink{margin-left:auto;gap:6px;font-size:.86rem;background:#192e43;border:1px solid #32516e;border-radius:7px;padding:8px 11px;white-space:nowrap}
+.armLink:hover{background:#22415e}
+.armProfile{display:grid;grid-template-columns:minmax(305px,2fr) minmax(0,3fr);align-items:center;padding:13px 17px;gap:18px}
+.armReview{border-left:1px solid var(--hair);padding-left:18px;font-size:.86rem;color:var(--mut)}
+.armReview p{margin:0 0 3px;color:#c9d9ec}
+.armReview>div{flex-wrap:wrap;gap:2px 8px}
+.armReview button{padding:3px 0;font-size:.84rem}
+.armReview button span{font-size:1rem;line-height:1}
+@media(max-width:780px){
+ .armProfile{display:block;padding:12px 14px}.armReview{margin-top:9px;border-left:0;border-top:1px solid var(--hair);padding:8px 0 0}
+ .armGrid{grid-template-columns:1fr}.armGrid .armMember:nth-child(even){border-left:0}
+}
+@media(max-width:570px){
+ .armProfile,.armDirectory{margin-bottom:11px}.armDirectory summary,.armGrid .armMember{padding:10px 12px}
+ .armMember,.armMember button{gap:7px}.armMember b{font-size:.94rem}.armMember small,.armReview,.armReview button,.armLink{font-size:.8rem}
+ .armLink{padding:9px;min-height:40px}.armReview button{padding-block:5px}
+}
+@media(max-width:389px){.armMember .emblem{display:none}.armLink{padding:7px}}

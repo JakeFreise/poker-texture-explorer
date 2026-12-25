@@ -1,3 +1,4 @@
+import {armoryFor,weaponPlan} from './armory.js?v=armory1';
 import {tankMacros} from './macros.js?v=pull6';
 import {roleNotes} from './opener.js?v=pull6';
 import {recoveryFor,recoveryChoices} from './recovery.js?v=pull3';
@@ -129,6 +130,30 @@ async function writePick(patch){
  }finally{
   saving=-1;redrawShared();history.replaceState(null,'',urlFor(player));
  }
+}
+const profiles=players.map(p=>armoryFor(p.name));
+function profileLink(i){
+ const {name,url}=profiles[i];
+ const title=name?'View '+name+' on ClassicArmory':'Search the US Forever Armory for '+who(i);
+ return '<a class="armLink" href="'+safe(url)+'" target="_blank" rel="noopener noreferrer" aria-label="'+safe(title)+'" title="'+safe(title)+'">'+(name?'Armory':'Search')+' <span aria-hidden="true">↗</span></a>';
+}
+function renderArmory(){
+ const el=$('armory');
+ if(player<0){
+   if(el.querySelector('details'))return;
+   const count=profiles.filter(p=>p.name).length;
+   el.innerHTML='<details class="armDirectory"><summary>'+ico('people',18)+'Raid armory <span>'+count+' of '+players.length+' linked</span></summary>'+
+     '<div class="armIntro">Select a name for the raid plan or open Armory for gear and talents. Search opens Blizzard’s US Forever Armory for unlinked players. Equipped gear can change before the pull.</div>'+
+     '<div class="armGrid">'+players.map((p,i)=>'<div class="armMember"><button data-player="'+i+'" aria-label="Open '+p.name+'’s shopping list">'+mark(i)+'<span><b>'+p.name+'</b><small>'+safe(profiles[i].name||'Profile unlinked')+'</small></span></button>'+profileLink(i)+'</div>').join('')+'</div></details>';
+   return;
+ }
+ const p=players[player],a=profiles[player];
+ const weapons=weaponPlan(slotRows(player,kit)).map(({slot,key,item})=>
+   '<button data-slot="'+key+'" aria-label="Change '+safe(p.name)+' weapon buff · '+slot+' · '+safe(item)+'">'+slot+' · '+safe(item)+' <span aria-hidden="true">›</span></button>').join('');
+ const html='<section class="armProfile" aria-label="Character and raid gear"><div class="armMember">'+mark(player)+
+   '<div><b>'+safe(a.name||p.name)+'</b><small>'+safe(p.role)+' · Group '+p.party+'</small></div>'+profileLink(player)+'</div>'+
+   '<div class="armReview"><p>'+(a.name?'':'Profile unlinked. ')+safe(a.check)+'</p><div><span>Planned</span>'+weapons+'</div></div></section>';
+ if(el.innerHTML!==html)el.innerHTML=html;
 }
 function summary(){
  const n=rollup.confirmed;
@@ -327,7 +352,7 @@ function render(){
  kit=realRaid()?rollup:costs[tier];items=kit[mode];
  document.querySelector('.sheet').hidden=items.length===0;
  $('notes').hidden=items.length===0;
- syncBar();summary();recoveryPanel();slotsPanel();
+ syncBar();summary();renderArmory();recoveryPanel();slotsPanel();
  nav();roster();status();brackets();choices();toolbar();rows();
  $('title').textContent=matrix?'Raid matrix':(player===-1?'Raid shopping list':who(player)+'’s list');
  $('notes').innerHTML='<p>'+(matrix?'Select a player name to open their list. ':'')+(mode==='buy'?'Buy whole bottles, spare potions and turn-in materials. Select an item for exact unit prices and assignments.':'Pack the finished items after turn-ins. Weapon oils count in charges.')+'</p><p>Flasks last two hours through death. Prices use the lowest listed ask. Large orders can cost more.</p><button data-action="market">'+ico('info',16)+'How pricing works</button>';
@@ -400,6 +425,8 @@ function shareText(list=false) {
  }));
  if(!list && player>=0){
    const c=coverage(player,kit);
+   const a=profiles[player];
+   if(a.name)lines.push('Armory · '+a.name+' · <'+a.url+'>');
    lines.push('Buffs · '+c.filled+'/'+c.total+' planned','Recovery · '+recoveries[ownRecovery()]);
    lines.push(potionPlan(player,kit).map(([t,id,name])=>clockTime(t)+(id===13442?'+':'')+' '+name).join(' → '));
    lines.push('Pull · '+roleNotes[player]);
