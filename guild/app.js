@@ -1,4 +1,4 @@
-import {armoryFor,weaponPlan} from './armory.js?v=armory1';
+import {armoryFor,weaponPlan} from './armory.js?v=armory2';
 import {tankMacros} from './macros.js?v=pull6';
 import {roleNotes} from './opener.js?v=pull6';
 import {recoveryFor,recoveryChoices} from './recovery.js?v=pull3';
@@ -134,8 +134,10 @@ async function writePick(patch){
 const profiles=players.map(p=>armoryFor(p.name));
 function profileLink(i){
  const {name,url}=profiles[i];
- const title=name?'View '+name+' on ClassicArmory':'Search the US Forever Armory for '+who(i);
- return '<a class="armLink" href="'+safe(url)+'" target="_blank" rel="noopener noreferrer" aria-label="'+safe(title)+'" title="'+safe(title)+'">'+(name?'Armory':'Search')+' <span aria-hidden="true">↗</span></a>';
+ const link=(label,href,title)=>'<a class="armLink" href="'+safe(href)+'" target="_blank" rel="noopener noreferrer" aria-label="'+safe(title)+'" title="'+safe(title)+'">'+label+' <span aria-hidden="true">↗</span></a>';
+ if(!name)return link('Search',url,'Search the US Forever Armory for '+who(i));
+ return '<span class="armActions">'+link('Armory',url,'View '+name+' on ClassicArmory')+
+   link('Talents',url+'#talents','View talents for '+name+' on ClassicArmory')+'</span>';
 }
 function renderArmory(){
  const el=$('armory');
@@ -143,7 +145,7 @@ function renderArmory(){
    if(el.querySelector('details'))return;
    const count=profiles.filter(p=>p.name).length;
    el.innerHTML='<details class="armDirectory"><summary>'+ico('people',18)+'Raid armory <span>'+count+' of '+players.length+' linked</span></summary>'+
-     '<div class="armIntro">Select a name for the raid plan or open Armory for gear and talents. Search opens Blizzard’s US Forever Armory for unlinked players. Equipped gear can change before the pull.</div>'+
+     '<div class="armIntro">Select a name for the shopping list. Armory and Talents open in a new tab. Check the active build and gear against each player’s raid assignment.</div>'+
      '<div class="armGrid">'+players.map((p,i)=>'<div class="armMember"><button data-player="'+i+'" aria-label="Open '+p.name+'’s shopping list">'+mark(i)+'<span><b>'+p.name+'</b><small>'+safe(profiles[i].name||'Profile unlinked')+'</small></span></button>'+profileLink(i)+'</div>').join('')+'</div></details>';
    return;
  }
@@ -151,7 +153,7 @@ function renderArmory(){
  const weapons=weaponPlan(slotRows(player,kit)).map(({slot,key,item})=>
    '<button data-slot="'+key+'" aria-label="Change '+safe(p.name)+' weapon buff · '+slot+' · '+safe(item)+'">'+slot+' · '+safe(item)+' <span aria-hidden="true">›</span></button>').join('');
  const html='<section class="armProfile" aria-label="Character and raid gear"><div class="armMember">'+mark(player)+
-   '<div><b>'+safe(a.name||p.name)+'</b><small>'+safe(p.role)+' · Group '+p.party+'</small></div>'+profileLink(player)+'</div>'+
+   '<div><b>'+safe(a.name||p.name)+'</b><small>Assigned · '+safe(p.role)+' · Group '+p.party+'</small></div>'+profileLink(player)+'</div>'+
    '<div class="armReview"><p>'+(a.name?'':'Profile unlinked. ')+safe(a.check)+'</p><div><span>Planned</span>'+weapons+'</div></div></section>';
  if(el.innerHTML!==html)el.innerHTML=html;
 }

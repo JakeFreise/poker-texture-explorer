@@ -1,15 +1,21 @@
 // Keep the roster aliases stable. Only confirmed links belong here.
 const characters = {
   Jaketroll: 'Jake troll',
+  Theythem: 'Theythem Warrior',
+  Alpaca: 'Uglyalpaca Jingbing',
+  Bongclam: 'Bong Clam',
+  Ruth: 'Ruths Hoop',
+  Tabbi: 'Tabi Daheala',
+  Ronnie: 'Puff Ins',
 };
 const checks = {
   Jaketroll: 'Check your shield, health, armor and frost resistance in the tank set.',
   Theythem: 'Check both Fury weapons and pack a one-hander and shield for Squall 2.',
-  Alpaca: 'Check both weapons, enchants and your melee hit in the DPS set.',
+  Alpaca: 'Check both weapons and enchants. Confirm the off-hand before buying a second stone.',
   Bongclam: 'Check your DPS weapon and pack a one-hander and shield for Squall 4.',
   Ruth: 'Check your weapon, imbue and mana for totem refreshes.',
-  Tabbi: 'Check shadow damage, spell hit and mana in the raid set.',
-  Ronnie: 'Check healing power, mana and mana regeneration in the healing set.'
+  Tabbi: 'Select Shadow and equip raid trinkets. Check shadow damage, spell hit and mana.',
+  Ronnie: 'Switch to Holy and equip the healing set. Check mana and healing power.'
 };
 
 export function armoryFor(alias) {

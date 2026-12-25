@@ -410,7 +410,20 @@ button.pRow:last-child{border:none}
 .armMember button:hover b,.armReview button:hover{text-decoration:underline;text-underline-offset:3px}
 .armLink{margin-left:auto;gap:6px;font-size:.86rem;background:#192e43;border:1px solid #32516e;border-radius:7px;padding:8px 11px;white-space:nowrap}
 .armLink:hover{background:#22415e}
-.armProfile{display:grid;grid-template-columns:minmax(305px,2fr) minmax(0,3fr);align-items:center;padding:13px 17px;gap:18px}
+.armActions{display:flex;align-items:center;margin-left:auto;gap:6px;flex:none}
+.armActions .armLink{padding:8px;gap:4px;margin:0}
+.armActions .armLink + .armLink{background:transparent;border-color:var(--hair)}
+.armActions .armLink + .armLink:hover{background:#192e43}
+.armMember>div,.armMember button,.armMember button>span{min-width:0}
+.armProfile .armMember{flex-wrap:wrap}
+.armProfile .armMember>div{flex:1 1 140px}
+@media(max-width:420px){
+ .armGrid .armMember{flex-wrap:wrap}
+ .armGrid .armMember button{flex:1 1 110px}
+ .armMember .emblem{display:none}
+ .armActions .armLink{padding:6px}
+}
+.armProfile{display:grid;grid-template-columns:minmax(395px,1fr) minmax(0,1fr);align-items:center;padding:13px 17px;gap:18px}
 .armReview{border-left:1px solid var(--hair);padding-left:18px;font-size:.86rem;color:var(--mut)}
 .armReview p{margin:0 0 3px;color:#c9d9ec}
 .armReview>div{flex-wrap:wrap;gap:2px 8px}
