@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0b1018">
+<meta name="description" content="Seven players in Barrow Deeps. Compare three consumable brackets, check US PvP Horde prices and open the shared raid clock.">
+<meta property="og:title" content="Chillhowl · Raid shopping list">
+<meta property="og:site_name" content="blob.ink · Guild">
+<meta property="og:type" content="website">
+<meta property="og:description" content="Seven players in Barrow Deeps. Compare three consumable brackets, check US PvP Horde prices and open the shared raid clock.">
+<meta property="og:url" content="https://blob.ink/guild/">
+<meta property="og:image" content="https://blob.ink/guild/card.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="A frost yeti in an icy mountain pass">
+<meta name="twitter:card" content="summary_large_image">
+<title>Chillhowl · Raid shopping list · blob.ink</title>
+<link rel="canonical" href="https://blob.ink/guild/">
+<link rel="icon" href="./logo.svg">
+<link rel="stylesheet" href="./style.css">
+<link rel="preload" href="./frost.webp" as="image">
+<script type="module" src="./app.js"></script>
+</head>
+<body data-player="raid">
+<a class="skip" href="#main">Skip to shopping list</a>
+<header><div class="bar wrap">
+<a class="brand" href="https://blob.ink/"><img src="./logo.svg" alt="">blob<span>.</span>ink</a>
+<nav aria-label="Guild tools"><button data-action="list" id="shopNav">Shopping list</button><button data-action="matrix" id="matrixNav">Raid matrix</button><a href="./clock.html" id="clock">Raid clock</a></nav>
+<button class="discord" data-action="share" id="share">Share</button>
+</div></header>
+<section class="banner"><div class="wrap">
+<div class="kicker"><i></i>Barrow Deeps<i></i></div>
+<h1>Chillhowl</h1>
+<div class="stats" id="stats">7 players · 4:00 target · US PvP Horde</div>
+</div></section>
+<main class="wrap layout" id="main">
+<aside id="roster"></aside>
+<section id="workspace" aria-label="Consumables">
+<div class="titlebar"><h2 id="title">Shopping list</h2><div id="source" aria-live="polite"></div></div>
+<div id="brackets"></div>
+<div id="choices"></div>
+<div id="warning"></div>
+<div class="sheet">
+<div id="toolbar"></div>
+<div id="totals"></div>
+<div id="rows"><p class="loading">Loading the raid kit…</p></div>
+</div>
+<div id="notes"></div>
+</section>
+</main>
+<footer class="wrap">WoW Forever · Barrow Deeps <a href="https://auctionhouse.tk.gg/data/" target="_blank" rel="noopener noreferrer">Market data from AuctionHouse.tk.gg</a></footer>
+<dialog id="dialog" aria-labelledby="dialogTitle"></dialog>
+<div id="toast" role="status" aria-live="polite"></div>
+<noscript>This list uses JavaScript to pull hourly auction prices and calculate your costs.</noscript>
+</body></html>
