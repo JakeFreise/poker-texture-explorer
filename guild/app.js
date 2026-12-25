@@ -73,7 +73,7 @@ function clockLink(){
  p.set('roster',plan.picks.map(n=>n??'-').join(''));
  p.set('recovery',plan.recovery.join(''));
  p.set('extras',plan.optional.map(Number).join(''));
- return new URL('clock.html?rev=6&'+p,root).href;
+ return new URL('clock.html?rev=9&'+p,root).href;
 }
 function pickPlayer(i){
  player=i;matrix=false;compare=false;preview=1;recoveryPending=-1;optional=true;dark=false;mode='buy';update(true);
