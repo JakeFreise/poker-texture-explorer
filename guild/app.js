@@ -1,5 +1,5 @@
-import {tankMacros} from './macros.js?v=pull5';
-import {roleNotes} from './opener.js?v=pull5';
+import {tankMacros} from './macros.js?v=pull6';
+import {roleNotes} from './opener.js?v=pull6';
 import {recoveryFor,recoveryChoices} from './recovery.js?v=pull3';
 import {cached,mergeRoster,exchange} from './sync.js?v=pull5';
 import {mixedQuote} from './mixed.js?v=pull5';
@@ -72,7 +72,7 @@ function clockLink(){
  p.set('roster',plan.picks.map(n=>n??'-').join(''));
  p.set('recovery',plan.recovery.join(''));
  p.set('extras',plan.optional.map(Number).join(''));
- return new URL('clock.html?rev=5&'+p,root).href;
+ return new URL('clock.html?rev=6&'+p,root).href;
 }
 function pickPlayer(i){
  player=i;matrix=false;compare=false;preview=1;recoveryPending=-1;optional=true;dark=false;mode='buy';update(true);
