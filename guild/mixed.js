@@ -1,5 +1,5 @@
-import {quote,runeNote,slotKey} from './engine.js?v=raid2';
-import {players,tiers,steps} from './plan.js?v=raid2';
+import {quote,runeNote,slotKey} from './engine.js?v=pull3';
+import {players,tiers,steps} from './plan.js?v=pull3';
 
 // Use the raid's item order even if only one player has confirmed.
 const order={buy:new Map(),pack:new Map()};
@@ -15,8 +15,8 @@ order.pack.set(20520,order.pack.get(12662)+0.1);
 order.pack.set(9421,order.pack.get(12662)+0.2);
 tips.delete(12662);
 tips.delete(11951);
-tips.set(12450,'Save one for the final handoff. With four, Jaketroll opens on pull and DPS wait for GO.');
-tips.set(8956,'Jaketroll opens on pull. DPS wait for GO. Bongclam saves oil for the pickup. Only ten-oil kits refresh at +15s.');
+tips.set(12450,'Save one for the final handoff. With four, Jaketroll opens in melee at ~0:03 and DPS wait for GO.');
+tips.set(8956,'Jaketroll opens in melee at ~0:03. DPS wait for GO. Bongclam saves oil for the pickup. Only ten-oil kits refresh at +15s.');
 
 function merge(personal,mode){
   const rows=new Map();

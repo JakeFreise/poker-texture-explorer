@@ -1,10 +1,11 @@
-import {cached,mergeRoster,exchange} from './sync.js?v=raid2';
-import {mixedQuote} from './mixed.js?v=raid2';
-import {players,tiers,marketNames,marketIds,icons,fallback} from './plan.js?v=raid2';
-import {alternatives} from './alternatives.js?v=raid2';
-import {rolePlans,coverage,slotRows,getRow,fillPlan,optionsFor,potionPlan,label,potionIds} from './slots.js?v=raid2';
-import {quote,slotKey} from './engine.js?v=raid2';
-import {startPrices,readSaved,save,source,HOUR} from './market.js?v=raid2';
+import {recoveryFor,recoveryChoices} from './recovery.js?v=pull3';
+import {cached,mergeRoster,exchange} from './sync.js?v=pull3';
+import {mixedQuote} from './mixed.js?v=pull3';
+import {players,tiers,marketNames,marketIds,icons,fallback} from './plan.js?v=pull3';
+import {alternatives} from './alternatives.js?v=pull3';
+import {rolePlans,coverage,slotRows,getRow,fillPlan,optionsFor,potionPlan,label,potionIds} from './slots.js?v=pull3';
+import {quote,slotKey} from './engine.js?v=pull3';
+import {startPrices,readSaved,save,source,HOUR} from './market.js?v=pull3';
 import {ico,discord,jewel} from './icons.js';
 
 const allMarkets=[...marketIds,...alternatives.map(a=>a.id)];
@@ -51,8 +52,8 @@ const config=()=>({
   slots:shared.map(s=>s.slots),picks:shared.map(s=>s.tier),recovery:shared.map(s=>s.recovery),
   optional:shared.map(s=>Boolean(s.extras)),prices:feed.prices,bosses,overrides
 });
-const ownRecovery=()=>shared[player]?.version ? shared[player].recovery :
-    recoveryPending!==-1?recoveryPending:player<3?2:dark?1:0;
+const ownRecovery=()=>recoveryFor(player,shared[player]?.version ? shared[player].recovery :
+    recoveryPending!==-1?recoveryPending:player<3?2:dark?1:0);
 const cfg=()=>({player,tier,slots:shared[player]?.slots,prices:feed.prices,bosses,optional,dark,overrides,recovery:player<0?undefined:ownRecovery()});
 function params(i=player){
  const p=new URLSearchParams({bosses,view:matrix&&i<0?'matrix':mode});
@@ -69,7 +70,7 @@ function clockLink(){
  p.set('roster',plan.picks.map(n=>n??'-').join(''));
  p.set('recovery',plan.recovery.join(''));
  p.set('extras',plan.optional.map(Number).join(''));
- return new URL('clock.html?rev=2&'+p,root).href;
+ return new URL('clock.html?rev=3&'+p,root).href;
 }
 function pickPlayer(i){
  player=i;matrix=false;compare=false;preview=1;recoveryPending=-1;optional=true;dark=false;mode='buy';update(true);
@@ -149,8 +150,8 @@ function recoveryPanel(){
  const current=ownRecovery();
  const prices=overrides[20520]??feed.prices[20520]??null;
  const costs=['Farm 2',prices===null?'2 · No listing':'2 · '+gold(prices*2/10000),'Farm 2','1 · Conjured'];
- const note=current===3?'Ask a warlock before zoning in. One Major Healthstone per player.':current===2?'Use if injured. Keep moving during Squall.':player<3?'Warriors gain no mana from runes. Choose a tuber or Healthstone to heal.':'Mana at a health cost. Use only at safe HP.';
- el.innerHTML='<div class="recoverTitle"><b>Recovery item</b><small>Separate 2 min cooldown · choose one</small></div><div class="recoverChoices">'+recoveries.map((name,i)=>'<button data-recovery="'+i+'" aria-pressed="'+(i===current)+'">'+ico(i===current?'tick':i>1?'star':'bolt',15)+'<span>'+name+'<small>'+costs[i]+'</small></span></button>').join('')+'</div><p class="recNote">'+note+'</p>';
+ const note=current===3?'Ask a warlock before zoning in. One Major Healthstone per player.':current===2?'Use if injured. Keep moving during Squall.':'Mana at a health cost. Use only at safe HP.';
+ el.innerHTML='<div class="recoverTitle"><b>Recovery item</b><small>Separate 2 min cooldown · choose one</small></div><div class="recoverChoices '+(player<3?'warrior':'')+'">'+recoveryChoices(player).map(i=>'<button data-recovery="'+i+'" aria-pressed="'+(i===current)+'">'+ico(i===current?'tick':i>1?'star':'bolt',15)+'<span>'+recoveries[i]+'<small>'+costs[i]+'</small></span></button>').join('')+'</div><p class="recNote">'+note+'</p>';
 }
 const warnSlot=(r)=>r.missing.length?'No listing':r.farm?'Farm':unit(r.upfront);
 const clockTime=t=>(t<0?'−':'')+Math.floor(Math.abs(t)/60)+':'+String(Math.abs(t)%60).padStart(2,'0');
@@ -165,8 +166,8 @@ function slotsPanel(){
  $('loadout').innerHTML='<div class="loadHead"><div><b>'+(s.tier===null?tiers[tier]+' preview':edits?'Custom plan':'Current plan')+'</b> · '+gTotal(kit,'upfront')+' upfront · '+gTotal(kit,'perBoss')+' / boss</div><button data-action="jumpBuy">Go to checklist ↓</button></div><div class="coverageBar"><b>'+badge(c)+' buff slots planned</b><div>'+(edits?'<button data-action="resetSlots">Reset swaps</button>':'')+(c.filled<c.total?'<button class="fill" data-action="fill">Fill gaps</button>':'')+'</div></div>'+
  (c.missing.length?'<p>Open · '+c.missing.join(', ')+'</p>':'')+(kit.missing.length?'<p class="accent">* Partial cost · '+kit.buy.filter(r=>r.missing.length).map(r=>safe(r.name)).join(', ')+' unpriced</p>':'');
  const plan=potionPlan(player,kit);
- const note=player===6?'Wait 2 min from the last dose. Keep one spare Frost for the last slot if mana is fine.':player<3?'3:15 is readiness only. Use Rage at ≤20% after Bongclam confirms threat. Third Frost is a spare.':'Keep at least 2 min between actual doses.';
- $('timing').innerHTML='<div class="recoverTitle"><b>Timeline potions · shared 2 min</b><a href="'+clockLink()+'">Raid clock ↗</a></div><div class="potionLine">'+plan.map(([t,id,name])=>'<span><b>'+clockTime(t)+(id===13442?'+':'')+'</b>'+name+'</span>').join('')+'</div><p class="recNote">'+note+(plan[0][0]===-170?' Skip Beast if late. DPS GO at 0:15 only if secure.':'')+'</p>'+(player===3?'<p class="recNote accent">Smash 4 · Judge Seal of Fury in range. After 3s confirm threat, use oil and Flurry, then release the warriors at ≤20%.</p>':'');
+ const note=player>=5?'Both priests prepot for icicles. Keep one spare Frost. Use mana when down 2,250+ and ready, 2 min from your last dose.':player<3?'3:15 is readiness only. Use Rage at ≤20% after Bongclam confirms threat. Third Frost is a spare.':'Keep at least 2 min between actual doses.';
+ $('timing').innerHTML='<div class="recoverTitle"><b>Timeline potions · shared 2 min</b><a href="'+clockLink()+'">Raid clock ↗</a></div><div class="potionLine">'+plan.map(([t,id,name])=>'<span><b>'+clockTime(t)+(id===13442?'+':'')+'</b>'+name+'</span>').join('')+'</div><p class="recNote">'+note+(plan[0][0]===-170?' Frost is for Squall ticks. Skip Beast if late. Wait for Jaketroll’s GO at ~0:15.':'')+'</p>'+(player===0?'<p class="recNote accent">Charge first. Deceit within 10 yd if ready. Skip Mind Blast if the clone fails. Use opening oil and Flurry if packed. Stay in melee during Mind Blast. Taunt if needed, Shield Slam, then call Fade. Verify threat before GO.</p>':player===1||player===2?'<p class="recNote accent">Charge immediately behind Jaketroll if available, otherwise run in. Stop auto-attacks. Hold oil, Flurry and DPS for GO.</p>':player===5?'<p class="recNote accent">Only on the clone call, cast one Mind Blast on Chillhowl. Fade on pickup or immediately if targeted. Hold other damage for GO.</p>':'')+(player===3?'<p class="recNote accent">Smash 4 · Judge Seal of Fury in range. After 3s confirm threat, use oil and Flurry, then release the warriors at ≤20%.</p>':'');
  const rowset=slotRows(player,kit);
  let html='<div class="recoverTitle"><b>Buff slots</b><small>Price for the full purchase</small></div><p class="recNote">Choose an item to swap ranks or leave a slot open. Pre-pull elixirs leave your potion timer available.</p>';
  for(const [type,heading] of [['buff','Pre-pull buffs'],['action','Fight items'],['optional','Conditional buffs']]){
@@ -247,7 +248,7 @@ function roster(){
  $('roster').innerHTML='<div class="asideCard"><div class="label asideLabel">Raid roster<span>'+rollup.confirmed+'/7</span></div><div id="members">'+[-1,...all].map(i=>{
   const p=players[i];
   return '<button data-player="'+i+'" aria-pressed="'+(player===i)+'">'+mark(i,i<0?'people':null)+'<span><b>'+who(i)+'</b><small>'+(p?p.role.replace(' / DPS','').replace(' / Off-tank',' · OT'):rollup.confirmed+' of 7 confirmed')+'</small></span>'+(p?'<small class="group t'+shared[i].tier+'">'+(shortTier[shared[i].tier]||'Pending')+'</small>':'')+'</button>';
- }).join('')+'</div></div><section class="guide">'+(player<0?'<b>Pull reminder</b><p>All five melee use Beast at −2:50. Jaketroll opens alone. Plan DPS GO at 0:15 if threat is secure.</p>':'<b>'+who(player)+' · Group '+players[player].party+'</b><p>'+safe(players[player].job)+'</p>')+'<a href="'+$('clock').href+'">'+ico('clock',16)+'Open raid clock</a></section>';
+ }).join('')+'</div></div><section class="guide">'+(player<0?'<b>Pull reminder</b><p>Beast −2:50 for melee. Frost −1:00 for priests, −0:45 for melee. Jaketroll charges first, Fury follow. Tabbi casts one Mind Blast if the clone draws Chillhowl. Hold regular DPS for GO.</p>':'<b>'+who(player)+' · Group '+players[player].party+'</b><p>'+safe(players[player].job)+'</p>')+'<a href="'+$('clock').href+'">'+ico('clock',16)+'Open raid clock</a></section>';
 }
 function status(){
  const stale=Date.now()-feed.t>2*HOUR;
@@ -347,7 +348,7 @@ async function copy(str) {
 }
 function priceInfo() {
  const sourceLabel=phase==='checking'?'Checking the auction house…':phase==='offline'?(feed.checked?'The feed is unavailable. Using your last saved prices.':'The feed is unavailable. Using the bundled example snapshot.'):Date.now()-feed.t>2*HOUR?'The latest snapshot is more than two hours old.':'Prices update hourly while the page is open.';
- show('Auction House','<p class="accent">US PvP · Horde · '+time()+'</p><p>'+sourceLabel+'</p><p>Found '+marketIds.filter(id=>feed.prices[id]).length+' of '+marketIds.length+' core market items and '+alternatives.filter(a=>feed.prices[a.id]).length+' of '+alternatives.length+' alternatives. Each estimate uses the lowest unit ask. Select any item for supply and price details.</p><h3>Upfront</h3><p>Starting with empty bags, each raider buys whole flasks, oil bottles, full turn-in batches and backup potions. Farmed items cost no gold.</p><h3>Per boss</h3><p>Count charges used and spread each flask over '+bosses+' boss'+(bosses===1?'':'es')+'. Exclude the spare frost potions for Ronnie and the three warriors. Each upgrade includes earlier brackets and credits replaced items. Sweat Lord swaps Firewater for Juju Might.</p><h3>Damage estimates</h3><p>Approximate gain over the previous bracket for a four-minute fight. The model assumes 75% melee contact and 90% Shadow uptime. It gives no DPS credit for healing or survival.</p><a class="link" target="_blank" rel="noopener" href="'+source+'">View AuctionHouse.tk.gg</a>');
+ show('Auction House','<p class="accent">US PvP · Horde · '+time()+'</p><p>'+sourceLabel+'</p><p>Found '+marketIds.filter(id=>feed.prices[id]).length+' of '+marketIds.length+' core market items and '+alternatives.filter(a=>feed.prices[a.id]).length+' of '+alternatives.length+' alternatives. Each estimate uses the lowest unit ask. Select any item for supply and price details.</p><h3>Upfront</h3><p>Starting with empty bags, each raider buys whole flasks, oil bottles, full turn-in batches and backup potions. Farmed items cost no gold.</p><h3>Per boss</h3><p>Count charges used and spread each flask over '+bosses+' boss'+(bosses===1?'':'es')+'. Exclude one spare frost potion per priest and warrior. Each upgrade includes earlier brackets and credits replaced items. Sweat Lord swaps Firewater for Juju Might.</p><h3>Damage estimates</h3><p>Approximate gain over the previous bracket for a four-minute fight. The model assumes 75% melee contact and 90% Shadow uptime. It gives no DPS credit for healing or survival.</p><a class="link" target="_blank" rel="noopener" href="'+source+'">View AuctionHouse.tk.gg</a>');
 }
 function options(){
  const opt=realRaid()?'':('<label class="option"><input type="checkbox" id="opt" '+(optional?'checked':'')+'><span>Include optional items<small>Conditional extras in Sweat Lord, including Crystal Charges and Juju Escape.</small></span></label>');
@@ -442,7 +443,7 @@ document.addEventListener('click',e=>{
   if(player>=0)writePick({tier:+d.tier});
   else if(compare){preview=+d.tier;update(true)}
  }
- if(d.recovery!=null&&player>=0)writePick({recovery:+d.recovery});
+ if(d.recovery!=null&&player>=0&&recoveryChoices(player).includes(+d.recovery))writePick({recovery:+d.recovery});
  if(d.mode){mode=d.mode;update(true)}
  if(d.step){bosses=Math.max(1,Math.min(20,bosses+(+d.step)));update()}
  if(d.item)detail(+d.item);

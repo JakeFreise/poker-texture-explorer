@@ -1,6 +1,6 @@
-import {players,steps,priorities} from './plan.js?v=raid2';
-import {alternatives} from './alternatives.js?v=raid2';
-import {slotKey,quote} from './engine.js?v=raid2';
+import {players,steps,priorities} from './plan.js?v=pull3';
+import {alternatives} from './alternatives.js?v=pull3';
+import {slotKey,quote} from './engine.js?v=pull3';
 
 export const potionIds=[13456,13444,13442,250955];
 const recoveryIds=[12662,11951,20520,9421];
@@ -80,10 +80,18 @@ export function fillPlan(i,kit,cfg){
  }
  return {changes,rows,unavailable};
 }
-export function potionPlan(i,kit){
+// One shared potion timer per player. Round up so a logged late use never
+// produces an early reminder. A dose at the kill target is outside this pull.
+export function manaTimes(first=null){
+ const start=Math.ceil(first??60);
+ return [start,start+120].filter(t=>t<240);
+}
+export function potionPlan(i,kit,first=null){
  const uses=[];
- if(getRow(kit,250955))uses.push([-170,250955,'Beast Slaying']);
- if(i===6)uses.push([-60,13456,'Greater Frost'],[60,13444,'Major Mana'],[180,13444,'Major Mana']);
- else uses.push([-45,13456,'Greater Frost'],[75,13456,'Greater Frost'],i<3?[195,13442,'Mighty Rage']:[195,13456,'Greater Frost']);
- return uses;
+ if(i>=5){
+  uses.push([-60,13456,'Greater Frost'],...manaTimes(first).map(t=>[t,13444,'Major Mana']));
+ }else{
+  uses.push([-170,250955,'Beast Slaying'],[-45,13456,'Greater Frost'],[75,13456,'Greater Frost'],i<3?[195,13442,'Mighty Rage']:[195,13456,'Greater Frost']);
+ }
+ return kit?uses.filter(([,id])=>getRow(kit,id)):uses;
 }

@@ -1,6 +1,7 @@
+import {recoveryFor} from './recovery.js?v=pull3';
 // Portable pricing logic. Input quotes are in copper per AH unit, all returned costs in gold.
-import {alternatives} from './alternatives.js?v=raid2';
-import {players, tiers, steps, priorities, fallback} from './plan.js?v=raid2';
+import {alternatives} from './alternatives.js?v=pull3';
+import {players, tiers, steps, priorities, fallback} from './plan.js?v=pull3';
 
 const sum = a => a.reduce((s,v) => s+v,0);
 const empty = () => players.map(() => 0);
@@ -22,7 +23,7 @@ export function runeNote(byPlayer) {
 // when their selection differs from the role default. In raid mode either
 // source row may contribute to the same replacement item.
 function addRecovery(packs,item,qty,recovery,dark) {
-  const code=recovery??(item.id===TUBER?2:dark?1:0);
+  const code=recoveryFor(item.id===TUBER?0:3,recovery??(item.id===TUBER?2:dark?1:0));
   const {id,name,q,farm,conjured}=recoveryItems[code];
   const row=packs.get(id) || {
     id,name,q:0,tier:0,optional:false,farm,byPlayer:empty(),reserves:0,
@@ -186,7 +187,7 @@ function shopNote(item,qty,batches,player) {
     return trade+context+((item.optional || id===12460) ? ' '+note : '');
   }
   if (batch>1) return batch+' charges per bottle. '+note;
-  if (id===13456 && player===-1) return 'Includes a spare for each warrior and Ronnie.';
+  if (id===13456 && player===-1) return 'Includes a spare for each warrior and priest.';
   if (id===250333 && player===-1) return q===1 ? 'Ronnie only.' : 'One for Ronnie and three for backup healers.';
   return note;
 }

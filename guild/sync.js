@@ -1,5 +1,6 @@
-import {players} from './plan.js?v=raid2';
-import {readSaved,save} from './market.js?v=raid2';
+import {recoveryFor} from './recovery.js?v=pull3';
+import {players} from './plan.js?v=pull3';
+import {readSaved,save} from './market.js?v=pull3';
 
 const endpoint='https://blob-ink-guild-sync.jakebake.chatgpt.site/api/roster';
 const storeName='guild.chillhowl.roster.v1';
@@ -15,7 +16,7 @@ export function mergeRoster(prior,rows){
     if(i===-1||![null,0,1,2].includes(row.tier)||![0,1,2,3].includes(row.recovery)||
        ![0,1].includes(row.extras)||!Number.isSafeInteger(row.version)||row.version<0||
        !Number.isSafeInteger(row.updated))throw Error('Unexpected roster data');
-    if(row.version>prior[i].version)next[i]={...row,slots:row.slots??{}};
+    if(row.version>prior[i].version)next[i]={...row,recovery:recoveryFor(i,row.recovery),slots:row.slots??{}};
   }
   return next;
 }
