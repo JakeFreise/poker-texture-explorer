@@ -1,0 +1,56 @@
+
+#damageCurves{scroll-margin-top:12px;min-width:0}
+#damageCurves .ctHead,#damageCurves .compareHead{flex-wrap:wrap}
+#damageCurves select{appearance:none;padding-right:29px;background-image:linear-gradient(45deg,transparent 50%,#aae1fc 50%),linear-gradient(135deg,#aae1fc 50%,transparent 50%);background-position:calc(100% - 15px) 52%,calc(100% - 10px) 52%;background-size:5px 5px;background-repeat:no-repeat}
+#damageCurves label{font-size:.88rem;color:var(--muted)}
+#damageCurves svg{display:block;width:100%;font:13px system-ui;font-variant-numeric:tabular-nums}
+#damageCurves .ctPicks{display:grid;grid-template-columns:repeat(auto-fit,minmax(102px,1fr));gap:6px;margin:12px 0 16px}
+#damageCurves .ctPicks button{display:flex;flex-direction:column;align-items:flex-start;padding:7px 10px;line-height:1.35;border:1px solid #35475c;border-left:3px solid var(--series);border-radius:6px;background:#0d1925;color:var(--ink)}
+#damageCurves .ctPicks button span{color:var(--series);font-size:.875rem;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+#damageCurves .ctPicks button b{font-size:1.1rem}
+#damageCurves .ctPicks button[aria-pressed=true],#damageCurves .ctPicks button:hover{background:#213447;border-color:var(--series)}
+.ctKey{display:flex;gap:5px 16px;align-items:center;flex-wrap:wrap;font-size:.9rem;color:#c5d5e4}
+.ctKey span:not(.ctEnd):before{content:'';display:inline-block;vertical-align:middle;width:16px;margin-right:6px;border-top:3px solid #87e6c6}
+.ctKey .ctIce:before{border:0!important;height:12px;background:#35567d}
+.ctKey .ctMean:before{border-top:2px dashed #ffe2ac!important}
+.ctEnd{margin-left:auto;color:#f2f7ff;font-weight:600}
+.ctPlot,.comparePlot{background:#0c1724;margin-top:10px;border-radius:5px;min-width:0}
+.ctPlot{cursor:crosshair;touch-action:pan-y}
+#damageCurves .ctRange{display:block;width:calc(100% - 50px);padding:0;margin:0 0 8px 44px;height:20px;min-height:20px;accent-color:var(--ice);background:none;border:0;cursor:pointer}
+.ctRead{display:grid;grid-template-columns:1fr 2fr 1fr 1fr 1fr;gap:10px;background:#182b3e;padding:12px 16px;border-radius:6px;margin-bottom:9px}
+.ctRead span{display:block;font-size:.835rem;color:#b6ccdd}
+.ctRead b{color:#eaf6ff;font-size:1.03rem;overflow-wrap:anywhere}
+.ctRead div:last-child b{color:#87e6c6}
+#damageCurves .compareHead{margin:14px 0}
+#damageCurves .ctValidation{padding-top:8px}
+#damageCurves .ctValidation select{max-width:100%}
+#damageCurves .ctValidation td,#damageCurves .ctValidation th{text-align:right}
+#damageCurves .ctValidation :is(th,td):first-child{text-align:left;white-space:normal}
+#damageCurves .ctValidation tbody tr:last-child td{color:var(--ice);font-weight:600}
+.ctPending{display:none}
+#damageCurves[aria-busy=true] .ctPending{display:block;color:var(--gold);padding:12px 0}
+#damageCurves[aria-busy=true] .ctOutput{visibility:hidden;height:190px;overflow:hidden}
+#damageCurves[aria-busy=true] #curveDownload{visibility:hidden}
+@media(max-width:760px){
+ #damageCurves .ctPicks{grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
+ #damageCurves .ctPicks button{padding:6px}
+ .ctRead{grid-template-columns:repeat(3,minmax(0,1fr));padding:8px}
+ .ctRead div:nth-child(2){grid-column:span 2}
+ .ctEnd{margin-left:0}
+ #damageCurves .ctHead .group{flex-wrap:wrap;gap:6px}
+ #damageCurves .ctValidation .compareHead label{max-width:100%}
+ #damageCurves .ctPicks button span{font-size:.82rem}
+}
+
+#swaps .swapStats{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,205px),1fr));gap:8px;margin:14px 0;color:var(--muted);font-size:.89rem}
+#swaps .swapStats div{padding:10px 14px;background:#162d41;border-radius:6px}
+#swaps .swapStats b{color:#eefaff;font-size:1.18rem;margin-right:7px}
+#swaps .between{flex-wrap:wrap}
+#swaps table{width:100%;margin:7px auto}
+#swaps tr.selected td{color:#89e6cf;background:#193535}
+#swaps table button{min-height:32px;padding:3px 13px}
+#swaps tr.selected button{opacity:1;color:#90ebd1;background:none;border-color:transparent}
+#swaps[aria-busy=true] :is(.swapStats,table){visibility:hidden}
+#swaps[aria-busy=true] h2:after{content:' · updating';color:var(--gold);font-size:.8em}
+#swaps[aria-busy=true] p{visibility:hidden}
+

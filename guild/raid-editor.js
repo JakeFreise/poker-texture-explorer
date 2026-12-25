@@ -1,4 +1,4 @@
-import {checkRaid,defaultRaid,raidWindows,raidPhase} from './raid-cues.js?v=1';
+import {meleeReady,checkRaid,defaultRaid,raidWindows,raidPhase} from './raid-cues.js?v=2';
 import {qtyIds} from './encounter.js?v=3';
 const items=[[250955,'Potion of Beast Slaying','Beast'],[13456,'Greater Frost Protection Potion','Frost'],[13444,'Major Mana Potion','Mana'],[13442,'Mighty Rage Potion','Rage']];
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -50,12 +50,13 @@ export function renderRaid(el,plan,model,disabled,change){
   const rows=list.map(({at,id},j)=>{
    const key='pot.'+i+'.'+j+'.',desc=p.name+' potion '+(j+1);
    const dynamic=at==='burn';
-   const t=dynamic?(model.execute==null||burnTank===i?null:Math.max(model.execute,ready)):at;
+   const t=dynamic?(model.execute==null||burnTank===i?null:meleeReady(raid,Math.max(model.execute,ready))):at;
    const delayed=dynamic&&t!=null&&t>model.execute;
    const name=items.find(x=>x[0]===id)[2];
    summary.push(name+' '+(dynamic?'at burn':time(t)));
    if(t==null)messages.push(burnTank===i?'Assigned to tank during Execute. Rage stays unused.':'No Execute window in this forecast. Rage stays unused.');
-   if(delayed)messages.push('Rage is on cooldown at the burn and becomes available at '+time(t)+'.');
+   if(delayed&&ready>model.execute)messages.push('Rage is on cooldown at the burn and becomes available at '+time(ready)+'.');
+   if(delayed&&t>Math.max(model.execute,ready))messages.push('Wait for melee range at '+time(t)+' before using Rage.');
    if(future(t))messages.push(name+' at '+time(t)+' falls outside the modeled fight.');
    ready=t==null?Infinity:t+120;
    return '<tr><th scope="row">'+(j+1)+'</th><td><select aria-label="'+esc(desc)+'" data-edit="'+key+'id">'+items.map(([v,title])=>opt(v,title,id)).join('')+'</select></td>'+

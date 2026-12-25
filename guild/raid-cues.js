@@ -75,6 +75,15 @@ export function raidPhase(raid,t){
  }
  return {out:false,returned,tank,smash};
 }
+// An available cooldown may fall inside a run-out. Never spend a
+// movement-sensitive burst item until Smash and any delayed pickup.
+export function meleeReady(raid,t){
+ for(const q of raidWindows(raid)){
+  if(t<q.at)break;
+  if(t<q.end+q.lag)t=q.end+q.lag;
+ }
+ return t;
+}
 const potionInfo={
  250955:['Potion of Beast Slaying',20,false],
  13456:['Greater Frost Protection Potion',25,false],
@@ -130,6 +139,8 @@ export function raidActions(plan,model){
  // Never renew in a movement window or before a delayed tank pickup.
  const handoff=lastChange?model.handoff??lastChange:0;
  const reserve=handoff?handoff+raid.secure:model.execute;
+ const earlySwap=handoff>0&&raid.phases.some(q=>q.at>handoff);
+ const lastReturn=raid.phases.at(-1)?.end??0;
  const spans=[0,...returns].map((start,i)=>({
   start:start===handoff&&handoff?start+raid.secure:start,
   end:Math.min(windows[i]?.at??max,finish)
@@ -142,7 +153,11 @@ export function raidActions(plan,model){
     const span=spans.find(s=>s.end>t);
     return span?Math.max(t,span.start):null;
    };
-   const burn=reserve!=null?next(Math.max(first,reserve)):null;
+   // The incoming paladin lines Flurry up with their pickup. For an
+   // early swap, everyone else can keep cycling and use the final charge
+   // on the last return. Continue using any remaining charges after pickup.
+   const aim=earlySwap&&i!==raid.phases.at(-1)?.tank&&lastReturn<finish?lastReturn:reserve;
+   const burn=aim!=null?next(Math.max(first,aim)):null;
    const savedOil=reserve==null?0:Math.min(oil,refresh?2:1);
    const savedFlurry=reserve==null?0:Math.min(flurry,1);
    let oilReady=first;
@@ -159,15 +174,29 @@ export function raidActions(plan,model){
     }
    }
    let at=next(first);
-   while(flurry>savedFlurry&&at!=null&&(reserve==null||at+60<=reserve)){
+   while(flurry>savedFlurry&&at!=null&&(aim==null||at+60<=aim)){
     add(i,at,'Juju Flurry','buff',17);flurry--;at=next(at+60);
    }
-   if(flurry&&burn!=null)add(i,burn,'Juju Flurry','buff',18,true);
+   if(flurry&&burn!=null){
+    let when=burn;
+    while(flurry&&when!=null){
+     add(i,when,'Juju Flurry','buff',18,true);
+     flurry--;when=next(when+60);
+    }
+   }
+  }
+  if(plan.fit?.temporal&&(m.slot===1||m.slot===2)){
+   let wish=meleeReady(raid,c.go);
+   for(let n=0;n<4&&wish<finish;n++){
+    if(handoff&&wish>=handoff&&wish<handoff+raid.secure)wish=meleeReady(raid,handoff+raid.secure);
+    if(raidPhase(raid,wish).tank!==i)add(i,wish,'Death Wish','buff',12,true);
+    wish=meleeReady(raid,wish+180);
+   }
   }
   let ready=-Infinity;
   for(const use of raid.potions[i]){
    if(use.at==='burn'&&burnTank===i)continue;
-   const at=use.at==='burn'?(model.execute==null?null:Math.max(model.execute,ready)):use.at;
+   const at=use.at==='burn'?(model.execute==null?null:meleeReady(raid,Math.max(model.execute,ready))):use.at;
    if(at==null||at<ready)continue;
    const [name,window,conditional]=potionInfo[use.id];
    add(i,at,name,'pot',window,conditional);ready=at+120;

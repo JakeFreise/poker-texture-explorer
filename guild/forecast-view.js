@@ -1,7 +1,7 @@
 import {applies} from './sim-input.js?v=1';
-import {newFit,setSim,simFor,baseSim,labels,sum,dutyOf} from './calibrate.js?v=2';
+import {newFit,setSim,simFor,baseSim,labels,sum,dutyOf} from './calibrate.js?v=3';
 import {defaultRaid,raidWindows,raidPhase} from './raid-cues.js?v=1';
-import {groupOf} from './guild-plan.js?v=4';
+import {groupOf} from './guild-plan.js?v=5';
 import {people,readSim,defaults,simDps} from './projection.js?v=1';
 import {tiers} from './plan.js?v=pull5';
 const esc=s=>String(s??'').replace(/[&<>"']/g,k=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[k]));

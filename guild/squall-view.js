@@ -1,6 +1,6 @@
-import {kills,recent,estimates,studyIds,timing,applyTiming} from './squalls.js?v=1';
+import {kills,recent,estimates,studyIds,timing,applyTiming} from './squalls.js?v=2';
 import {defaultRaid,raidWindows} from './raid-cues.js?v=1';
-import {newFit,sum,forecast} from './calibrate.js?v=2';
+import {newFit,sum,forecast} from './calibrate.js?v=3';
 
 const esc=s=>s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
 const fmt=n=>n.toFixed(1);
@@ -67,7 +67,7 @@ export function renderSqualls(el,p,model,frozen,change){
  (loss?'<div class="qloss"><h3>Damage lost to movement</h3><div class="tablewrap"><table><thead><tr><th>Player</th><th>Sim DPS</th><th>Steady / sim</th><th>Without movement</th><th>Lost DPS</th><th>Fight DPS</th></tr></thead><tbody>'+loss+'</tbody></table></div><p>Only players using the spec estimates are shown. The comparison holds fight length, GO, tank duties and Execute fixed. Lost DPS includes the return from each Squall. Steady efficiency also reflects buffs and raid composition.</p></div>':'')+
  '<h3>Damage in the logs</h3><p>46 performances · 41 Squalls · 38 Smashes · 3 kills mid-channel. Damage is split at successful casts. The first 3 seconds, remaining channel and 6 seconds after Smash are measured separately.</p>'+
  '<div class="tablewrap" tabindex="0" role="region" aria-label="DPS by Squall phase"><table><thead><tr><th>Spec</th><th>Fight / sim</th><th>Steady / sim</th><th>First 3s</th><th>To Smash</th><th>Return</th><th>Lost per cycle</th></tr></thead><tbody>'+profiles.map(bars).join('')+'</tbody></table></div>'+
- '<p>Fight / sim is descriptive. The forecast starts with the median steady DPS factor outside Squall and recovery. We normalize Fury for the historical 20% burn, then use the new plan’s GO, tank duties and Execute timing. Phase percentages are relative to steady damage, pooled by time after dividing by each player’s sim. Lost time is equivalent full-output seconds over an 11s Squall and 6s return.</p>'+
+ '<p>Fight / sim is descriptive. These are phase averages. Log curves also vary the rate within each phase. The forecast starts with the median steady DPS factor outside Squall and recovery. We normalize Fury for the historical 20% burn, then use the new plan’s GO, tank duties and Execute timing. Phase percentages are relative to steady damage, pooled by time after dividing by each player’s sim. Lost time is equivalent full-output seconds over an 11s Squall and 6s return.</p>'+
  '<p>The full-kit reference uses a stationary 240s sim. Visible pull buffs uses the logged duration and identified buffs, leaving out timed items. Both use the guild’s raid support and preset rotations. Group composition, player choices and unmodeled effects also affect these ratios. The estimates are for ten-player wins lasting 1:34–3:08. No recent kill reached Squall 4, so we project its timing. In a test holding out one guild at a time, the full-kit model missed Fury fight DPS by 107 on average, versus 105 using one whole-fight ratio. The phase model adds timing detail without a proven improvement in total DPS accuracy.</p>'+
  '<p>Fury data comes from dual wielders. No Protection or Holy sample was fitted. Personal pairs and selected proxies override the spec estimate. Manual fallback keeps the old movement rules. Timing choices cover all 51 kills, sorted by boss health and first cast. Only the latest health group informs the DPS estimates.</p>'+
  '<p><a target="_blank" rel="noreferrer" href="https://talentbuilds.com/wowforever/raid-analyser">Warcraft Logs via TalentBuilds</a> · <a target="_blank" rel="noreferrer" href="https://github.com/wowsims/forever">WoWSims Forever</a></p></details>';
@@ -78,7 +78,7 @@ export function renderSqualls(el,p,model,frozen,change){
   change(plan=>{
    plan.fit??=newFit();
    if(v==='off')delete plan.fit.study;
-   else{plan.fit.enabled=true;plan.fit.study=v}
+   else{plan.fit.enabled=true;if(!plan.fit.study)plan.fit.temporal=true;plan.fit.study=v}
   });
  };
  el.querySelector('#setTrace').onclick=()=>{

@@ -1,17 +1,19 @@
-import {setupSeven} from './squalls.js?v=1';
-import {renderSqualls} from './squall-view.js?v=1';
+import {renderSwaps} from './swaps.js?v=1';
+import {renderCurves} from './curve-view.js?v=1';
+import {setupSeven} from './squalls.js?v=2';
+import {renderSqualls} from './squall-view.js?v=2';
 import {defaultRaid,raidWindows,raidPhase} from './raid-cues.js?v=1';
-import {mountSims,enabled,refreshTeam,previewKit} from './auto-sim.js?v=2';
+import {mountSims,enabled,refreshTeam,previewKit} from './auto-sim.js?v=3';
 import {cached} from './sync.js?v=pull5';
 import {running,renderSheet} from './run-sheet.js?v=2';
 import {fetchTeam,mountLoadout} from './loadout.js?v=2';
-import {renderForecast} from './forecast-view.js?v=3';
-import {renderRaid} from './raid-editor.js?v=1';
-import {renderPairs} from './pairing.js?v=3';
-import {newFit,sum,dutyOf,simFor} from './calibrate.js?v=2';
+import {renderForecast} from './forecast-view.js?v=4';
+import {renderRaid} from './raid-editor.js?v=2';
+import {renderPairs} from './pairing.js?v=4';
+import {newFit,sum,dutyOf,simFor} from './calibrate.js?v=3';
 import {people} from './projection.js?v=1';
 import {makeTimeline} from './report.js?v=4';
-import {seven,checkPlan,combine,fromPull,foundry,guildModel,removeMember,applyBuilds} from './guild-plan.js?v=4';
+import {seven,checkPlan,combine,fromPull,foundry,guildModel,removeMember,applyBuilds} from './guild-plan.js?v=5';
 import {createLogReader} from './chill-log.js?v=4';
 import * as wcl from './wcl.js?v=2';
 const $=id=>document.getElementById(id);
@@ -29,8 +31,8 @@ $('mode').add(opt('activity','Casts / 10 sec'));
 main.className='guild';
 const route=new URLSearchParams(location.search);
 const buildIndex=people.findIndex(p=>p.alias.toLowerCase()===route.get('player')?.toLowerCase());
-for(const sheet of ['raid-editor','forecast','run-sheet','sim']){
- const link=document.createElement('link');link.rel='stylesheet';link.href=sheet+'.css?v=2';document.head.append(link);
+for(const sheet of ['raid-editor','forecast','run-sheet','sim','damage-curves']){
+ const link=document.createElement('link');link.rel='stylesheet';link.href=sheet+'.css?v=3';document.head.append(link);
 }
 main.innerHTML='<section class="hero"><div class="eyebrow">BARROW DEEPS &nbsp; / &nbsp; CHILLHOWL</div><h1>Guild planner</h1><p>Choose the roster and tank rotation. Project boss health and compare each pull with the plan.</p></section>'+
 '<div class="between tools"><div class="group"><button id="example">Foundry · 3:08 kill</button><button class="primary" id="importLog">Open WoW log</button><input id="local" type="file" accept=".txt,.log" hidden><button id="openWcl">Warcraft Logs</button></div>'+
@@ -42,8 +44,8 @@ main.innerHTML='<section class="hero"><div class="eyebrow">BARROW DEEPS &nbsp; /
 '<div class="group"><input autocomplete="off" id="publicId" placeholder="Public client ID" aria-label="Public client ID"><button id="connect">Connect Warcraft Logs</button></div><p>Sign-in opens Warcraft Logs and returns to this page. Access stays in this tab. Save any open plan first.</p></div><button id="disconnect" hidden>Disconnect</button></details>'+
 '<p id="message" role="status"></p>'+
 '<div class="between current"><div><b id="planLabel"></b><small id="planSub"></small></div><div class="group"><button id="pin">Lock plan</button><button id="defaultPlan">Original seven</button><button id="latest">My sim plan</button><button id="blank">New plan</button></div></div>'+
-'<div class="group jumpbar"><button data-panel="squalls">Squalls</button><button data-panel="builds">Player builds</button><button data-panel="lab">Groups &amp; DPS</button><button data-panel="raidSettings">Tanks &amp; potions</button><button data-panel="editor">Roster &amp; events</button><button data-panel="pairs">Log calibration</button><button data-panel="sheet">Run sheet</button><a href="#report">Timeline</a></div>'+
-'<div id="autosim"></div><section id="squalls" class="card lab"></section><div id="builds"></div><p id="buildStatus" role="status"></p><div id="raidSettings" class="card raidEditor"></div>'+
+'<div class="group jumpbar"><button data-panel="damageCurves">Damage curves</button><button data-panel="swaps">Tank swaps</button><button data-panel="squalls">Squalls</button><button data-panel="builds">Player builds</button><button data-panel="lab">Groups &amp; DPS</button><button data-panel="raidSettings">Tanks &amp; potions</button><button data-panel="editor">Roster &amp; events</button><button data-panel="pairs">Log calibration</button><button data-panel="sheet">Run sheet</button><a href="#report">Timeline</a></div>'+
+'<div id="autosim"></div><section class="card lab" id="damageCurves"></section><section id="swaps" class="card lab"></section><section id="squalls" class="card lab"></section><div id="builds"></div><p id="buildStatus" role="status"></p><div id="raidSettings" class="card raidEditor"></div>'+
 '<section class="card" id="editor" hidden><div class="between"><h2>Planned roster</h2><button id="closeEditor">Close editor</button></div><p>Plan DPS edits switch back to manual mode. Use Groups &amp; DPS for simulated rates. Roster edits stay separate from the guild shopping list. Save a named plan to keep it in this browser and download a copy.</p>'+
 '<fieldset id="fields"><div class="group"><label>Plan name <input id="draftName" maxlength="100"></label><label>Boss HP <input type="number" id="health" min="1000" max="10000000"></label><label>GO (s) <input type="number" id="release" min="0" max="60"></label><label>Squall 1 (s) <input type="number" id="squall" min="10" max="90"></label></div>'+
 '<p>Pick an original assignment to inherit its casts, swaps and burn. New players can use a custom role and active DPS. A zero is an unset damage target or a healing assignment.</p>'+
@@ -128,6 +130,8 @@ const sims=mountSims($('autosim'),{current:()=>({plan,frozen:lock||!!pull}),rend
  for(const b of $('sheet').querySelectorAll('[data-run=pull],[data-run=prep]'))b.disabled=busy;
  $('metrics').setAttribute('aria-busy',String(busy));
  $('squalls').setAttribute('aria-busy',String(busy));
+ $('damageCurves').setAttribute('aria-busy',String(busy));
+ $('swaps').setAttribute('aria-busy',String(busy));
  $('importLog').disabled=busy;
  $('lab').setAttribute('aria-busy',String(busy));
  if(busy)buildUI.waiting();
@@ -163,7 +167,7 @@ document.querySelector('.jumpbar').onclick=e=>{
  const id=e.target.dataset.panel;if(!id)return;
  const div=$(id);div.hidden=false;
  const fold=id==='pairs'?div.querySelector('[data-fold=example]'):div.querySelector('details');
- if(fold&&id!=='editor')fold.open=true;
+ if(fold&&id!=='editor'&&id!=='damageCurves')fold.open=true;
  div.scrollIntoView({block:'start'});
 };
 const preset='guild.saved.v1';
@@ -177,6 +181,9 @@ function refresh(){
  model=guildModel(plan);mix=combine(plan,pull,model);
  const frozen=lock||!!pull;
  renderSqualls($('squalls'),plan,model,frozen,change);
+ renderCurves($('damageCurves'),plan,model,frozen,change);
+ renderSwaps($('swaps'),plan,model,frozen,change);
+ document.querySelector('[data-panel=swaps]').hidden=$('swaps').hidden;
  renderSheet($('sheet'),plan,model);
  renderRaid($('raidSettings'),plan,model,frozen,change);
  renderForecast($('lab'),plan,model,pull,mix,frozen,change,inspect);
@@ -512,6 +519,8 @@ async function start(){
  if(example)await loadExample();
  if(!returning&&!lock&&enabled(plan))syncTeam(true);
  if(buildIndex>=0)$('builds').scrollIntoView({block:'start'});
+ if(location.hash==='#curves'||location.hash==='#damageCurves')$('damageCurves').scrollIntoView({block:'start'});
+ if(location.hash==='#swaps')$('swaps').scrollIntoView({block:'start'});
  if(location.hash==='#squalls')$('squalls').scrollIntoView({block:'start'});
  if(workspace==='forecast'&&location.hash==='#pairs'){$('pairs').querySelector('[data-fold=example]').open=true;$('pairs').scrollIntoView({block:'start'})}
 }

@@ -1,9 +1,9 @@
-import {jobFor,applies,source,iterations,version} from './sim-input.js?v=1';
+import {jobFor,applies,source,iterations,version} from './sim-input.js?v=2';
 import {scheduleSims} from './sim-queue.js?v=1';
 import {people} from './projection.js?v=1';
-import {newFit,dutyOf,setSim} from './calibrate.js?v=2';
+import {newFit,dutyOf,setSim} from './calibrate.js?v=3';
 import {blank} from './sync.js?v=pull5';
-import {checkedShopping,applyBuilds,checkPlan} from './guild-plan.js?v=4';
+import {checkedShopping,applyBuilds,checkPlan} from './guild-plan.js?v=5';
 
 const esc=x=>String(x).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmt=n=>n.toFixed(1);

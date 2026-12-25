@@ -19,7 +19,7 @@ export const timing={
 };
 export const studyIds=['full-1','pull-1'];
 export function setupSeven(plan,fit){
- plan.fit={...fit,study:studyIds[0]};
+ plan.fit={...fit,study:studyIds[0],temporal:true};
  plan.autoSim=true;
  plan.c.first=Math.round(timing.first);
  return plan;

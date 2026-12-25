@@ -1,7 +1,7 @@
 import twoHand from './fury2h.js?v=1';
 import {profiles} from './profiles.js?v=1';
 import {partyOf,dutyOf} from './calibrate.js?v=1';
-import {support,withTiming} from './buffs.js?v=1';
+import {support,withTiming} from './buffs.js?v=2';
 
 // One stable, stationary reference per attacker. Movement, the timing of the
 // burn, and relative OT damage are applied once by the calibrated forecast.

@@ -3,7 +3,7 @@
 // their turn-in materials, their prices or our old hand-estimated DPS gains.
 import {quote} from './engine.js?v=pull5';
 import {partyOf} from './calibrate.js?v=1';
-import {defaultRaid,raidActions,raidPhase} from './raid-cues.js?v=1';
+import {defaultRaid,raidActions,raidPhase} from './raid-cues.js?v=2';
 
 const flasks=new Set([13510,13511,13512,13513,274273,274274,274275,274276]);
 const foods=new Set([249870,250081,13933,250071,250070,250068,250069,250072,250067]);

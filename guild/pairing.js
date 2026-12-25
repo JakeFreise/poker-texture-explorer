@@ -1,4 +1,4 @@
-import {simFor, keyOf, dutyOf, newFit, addRecord, eventRecord, summaryRecord, checkPull} from './calibrate.js?v=2';
+import {simFor, keyOf, dutyOf, newFit, addRecord, eventRecord, summaryRecord, checkPull} from './calibrate.js?v=3';
 import {people} from './projection.js?v=1';
 
 const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));

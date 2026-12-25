@@ -1,4 +1,5 @@
-import {studyFor,studyIds,movementPhase} from './squalls.js?v=1';
+import {shape,cell} from './temporal.js?v=1';
+import {studyFor,studyIds,movementPhase} from './squalls.js?v=2';
 // The historical sim is frozen with the log. It is independent of today's sim.
 import {defaultRaid,raidPhase,raidWindows} from './raid-cues.js?v=1';
 import {players} from './plan.js?v=pull5';
@@ -52,7 +53,8 @@ export function validateFit(fit,members){
   return {key,id,source,sim,duration,total,span:span.slice(),damage:damage?.slice()??null,kind,note,exposure};
  }).filter(x=>active.has(x.key));
  if(fit.study!=null&&!studyIds.includes(fit.study))fail();
- return {enabled:fit.enabled,fallback:fit.fallback,inputs,records,...(fit.study?{study:fit.study}:{})};
+ if(fit.temporal!=null&&typeof fit.temporal!=='boolean')fail();
+ return {enabled:fit.enabled,fallback:fit.fallback,inputs,records,...(fit.study?{study:fit.study}:{}),...(fit.temporal?{temporal:true}:{})};
 }
 export function addRecord(plan,rec){
  const fit=plan.fit??newFit();
@@ -173,7 +175,8 @@ export function profile(plan,i){
   rates[3]=rates[2]*(3*study.early+8*study.late)/11;
   rates[4]=rates[2]*study.back;
  }
- return {sim,rates,study,seconds,template,factor,traces,count:samples.length,proxy:samples.some(s=>s.kind==='proxy'),
+ const curve=study&&plan.fit.temporal?shape(plan.fit.study,study.spec):null;
+ return {sim,rates,study,curve,seconds,template,factor,traces,count:samples.length,proxy:samples.some(s=>s.kind==='proxy'),
   logDps:duration?total/duration:null,ratio:duration?equiv/duration:null};
 }
 export function forecast(plan,base=false){
@@ -192,6 +195,9 @@ export function forecast(plan,base=false){
   if(canBurn&&execute==null&&twenty!==null&&t>=handoff+raid.secure&&!q.out)execute=t;
   const state=members.map((m,i)=>bucket(m,c,t,q,execute,i));states.push(state);
   const move=phases&&movementPhase(phases,t);
+  // Stretch only the scripted pull hold if GO changes. Each subsequent
+  // movement segment uses its own clock, including after a partial kill.
+  const idx=phases?cell(phases,t+.5,c.go):0;
   // The move profile replaces the old hard stop, never multiplies it.
   // Preserve GO, tank responsibility and the raid's own Execute gate.
   const regular=move&&{...q,out:false,returned:false};
@@ -203,8 +209,9 @@ export function forecast(plan,base=false){
     const curve=t<240?trace[Math.floor(t/15)]:1;
     return p.sim*curve*p.rates[state[i]]*(m.slot<3?(1+.2*c.exec/100)/(state[i]===6?1+c.exec/100:1):1);
    }
-   if(move&&p.study)return p.sim*p.rates[bucket(m,c,t,regular,execute,i)]*p.study[move];
-   return p.sim*p.rates[state[i]];
+   const scale=p.curve?.[idx]??1;
+   if(move&&p.study)return p.sim*p.rates[bucket(m,c,t,regular,execute,i)]*p.study[move]*scale;
+   return p.sim*p.rates[state[i]]*scale;
   });
   const amount=sum(step),fraction=amount>0?Math.min(1,(c.hp-total)/amount):1;
   if(move)for(const [i,p] of profiles.entries()){

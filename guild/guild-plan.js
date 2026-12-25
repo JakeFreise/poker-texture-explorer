@@ -1,6 +1,6 @@
-import {kills} from './squalls.js?v=1';
-import {defaultRaid,checkRaid,raidActions} from './raid-cues.js?v=1';
-import {newFit,validateFit,forecast,setSim,partyOf,dutyOf} from './calibrate.js?v=2';
+import {kills} from './squalls.js?v=2';
+import {defaultRaid,checkRaid,raidActions} from './raid-cues.js?v=2';
+import {newFit,validateFit,forecast,setSim,partyOf,dutyOf} from './calibrate.js?v=3';
 import {snapshot} from './encounter.js?v=3';
 
 import {defaults,validated,people,maxTime} from './projection.js?v=1';
