@@ -1,15 +1,17 @@
+import {setupSeven} from './squalls.js?v=1';
+import {renderSqualls} from './squall-view.js?v=1';
 import {defaultRaid,raidWindows,raidPhase} from './raid-cues.js?v=1';
-import {mountSims,enabled,refreshTeam,previewKit} from './auto-sim.js?v=1';
+import {mountSims,enabled,refreshTeam,previewKit} from './auto-sim.js?v=2';
 import {cached} from './sync.js?v=pull5';
 import {running,renderSheet} from './run-sheet.js?v=2';
 import {fetchTeam,mountLoadout} from './loadout.js?v=2';
-import {renderForecast} from './forecast-view.js?v=2';
+import {renderForecast} from './forecast-view.js?v=3';
 import {renderRaid} from './raid-editor.js?v=1';
-import {renderPairs} from './pairing.js?v=2';
-import {newFit,sum,dutyOf,simFor} from './calibrate.js?v=1';
+import {renderPairs} from './pairing.js?v=3';
+import {newFit,sum,dutyOf,simFor} from './calibrate.js?v=2';
 import {people} from './projection.js?v=1';
 import {makeTimeline} from './report.js?v=4';
-import {seven,checkPlan,combine,fromPull,foundry,guildModel,movement,removeMember,applyBuilds} from './guild-plan.js?v=3';
+import {seven,checkPlan,combine,fromPull,foundry,guildModel,removeMember,applyBuilds} from './guild-plan.js?v=4';
 import {createLogReader} from './chill-log.js?v=4';
 import * as wcl from './wcl.js?v=2';
 const $=id=>document.getElementById(id);
@@ -28,7 +30,7 @@ main.className='guild';
 const route=new URLSearchParams(location.search);
 const buildIndex=people.findIndex(p=>p.alias.toLowerCase()===route.get('player')?.toLowerCase());
 for(const sheet of ['raid-editor','forecast','run-sheet','sim']){
- const link=document.createElement('link');link.rel='stylesheet';link.href=sheet+'.css?v=1';document.head.append(link);
+ const link=document.createElement('link');link.rel='stylesheet';link.href=sheet+'.css?v=2';document.head.append(link);
 }
 main.innerHTML='<section class="hero"><div class="eyebrow">BARROW DEEPS &nbsp; / &nbsp; CHILLHOWL</div><h1>Guild planner</h1><p>Choose the roster and tank rotation. Project boss health and compare each pull with the plan.</p></section>'+
 '<div class="between tools"><div class="group"><button id="example">Foundry · 3:08 kill</button><button class="primary" id="importLog">Open WoW log</button><input id="local" type="file" accept=".txt,.log" hidden><button id="openWcl">Warcraft Logs</button></div>'+
@@ -40,8 +42,8 @@ main.innerHTML='<section class="hero"><div class="eyebrow">BARROW DEEPS &nbsp; /
 '<div class="group"><input autocomplete="off" id="publicId" placeholder="Public client ID" aria-label="Public client ID"><button id="connect">Connect Warcraft Logs</button></div><p>Sign-in opens Warcraft Logs and returns to this page. Access stays in this tab. Save any open plan first.</p></div><button id="disconnect" hidden>Disconnect</button></details>'+
 '<p id="message" role="status"></p>'+
 '<div class="between current"><div><b id="planLabel"></b><small id="planSub"></small></div><div class="group"><button id="pin">Lock plan</button><button id="defaultPlan">Original seven</button><button id="latest">My sim plan</button><button id="blank">New plan</button></div></div>'+
-'<div class="group jumpbar"><button data-panel="builds">Player builds</button><button data-panel="lab">Groups &amp; DPS</button><button data-panel="raidSettings">Tanks &amp; potions</button><button data-panel="editor">Roster &amp; events</button><button data-panel="pairs">Log calibration</button><button data-panel="sheet">Run sheet</button><a href="#report">Timeline</a></div>'+
-'<div id="autosim"></div><div id="builds"></div><p id="buildStatus" role="status"></p><div id="raidSettings" class="card raidEditor"></div>'+
+'<div class="group jumpbar"><button data-panel="squalls">Squalls</button><button data-panel="builds">Player builds</button><button data-panel="lab">Groups &amp; DPS</button><button data-panel="raidSettings">Tanks &amp; potions</button><button data-panel="editor">Roster &amp; events</button><button data-panel="pairs">Log calibration</button><button data-panel="sheet">Run sheet</button><a href="#report">Timeline</a></div>'+
+'<div id="autosim"></div><section id="squalls" class="card lab"></section><div id="builds"></div><p id="buildStatus" role="status"></p><div id="raidSettings" class="card raidEditor"></div>'+
 '<section class="card" id="editor" hidden><div class="between"><h2>Planned roster</h2><button id="closeEditor">Close editor</button></div><p>Plan DPS edits switch back to manual mode. Use Groups &amp; DPS for simulated rates. Roster edits stay separate from the guild shopping list. Save a named plan to keep it in this browser and download a copy.</p>'+
 '<fieldset id="fields"><div class="group"><label>Plan name <input id="draftName" maxlength="100"></label><label>Boss HP <input type="number" id="health" min="1000" max="10000000"></label><label>GO (s) <input type="number" id="release" min="0" max="60"></label><label>Squall 1 (s) <input type="number" id="squall" min="10" max="90"></label></div>'+
 '<p>Pick an original assignment to inherit its casts, swaps and burn. New players can use a custom role and active DPS. A zero is an unset damage target or a healing assignment.</p>'+
@@ -125,6 +127,7 @@ const sims=mountSims($('autosim'),{current:()=>({plan,frozen:lock||!!pull}),rend
  $('savePlan').disabled=busy;$('pin').disabled=busy||!!pull;
  for(const b of $('sheet').querySelectorAll('[data-run=pull],[data-run=prep]'))b.disabled=busy;
  $('metrics').setAttribute('aria-busy',String(busy));
+ $('squalls').setAttribute('aria-busy',String(busy));
  $('importLog').disabled=busy;
  $('lab').setAttribute('aria-busy',String(busy));
  if(busy)buildUI.waiting();
@@ -173,6 +176,7 @@ function switchPlan(next,locked=false,edit=false){
 function refresh(){
  model=guildModel(plan);mix=combine(plan,pull,model);
  const frozen=lock||!!pull;
+ renderSqualls($('squalls'),plan,model,frozen,change);
  renderSheet($('sheet'),plan,model);
  renderRaid($('raidSettings'),plan,model,frozen,change);
  renderForecast($('lab'),plan,model,pull,mix,frozen,change,inspect);
@@ -205,7 +209,7 @@ function refresh(){
   $('pullName').textContent=pull.start+' · '+clock(pull.duration);
   const warnings=[pull.inferred?'Inferred start.':'',pull.skipped?pull.skipped+' unreadable events.':'',pull.untimed?'Some events lack timestamps.':'',pull.actionsTruncated?'Cast history truncated.':'',pull.duration>600?'First ten minutes shown.':'',plan.fit?.records.some(r=>r.source===pull.start)?'This pull was used for calibration. Use a different fight for validation.':'',plan.from===pull.start?'This plan was copied from this attempt. Use a different pull for a fair comparison.':''];
   $('pullInfo').textContent=pull.roster.length+' players · '+num(count)+' cast records · '+pull.actions.filter(x=>x.type==='death'&&x.i>=0).length+' player deaths. '+warnings.join(' ');
-  $('sources').innerHTML=pull.reference?'<p><a href="https://forever.warcraftlogs.com/reports/nvxPrGTLymYpHM9w?fight=9" target="_blank" rel="noreferrer">Warcraft Logs #9</a> · <a href="https://www.parseforge.gg/analyze/nvxPrGTLymYpHM9w?fight=9" target="_blank" rel="noreferrer">ParseForge casts</a> · <a href="https://wowforeverprogress.com/en/g/foundry/log/393240" target="_blank" rel="noreferrer">WoW Forever Progress</a></p><p>Dec 21 · Cast times rounded to whole seconds. We have fight averages and player casts, without per-hit damage or boss casts. The blue Squall bands are planned. ParseForge puts Clout’s death at 2:41, Progress at 2:42.</p>':'';
+  $('sources').innerHTML=pull.reference?'<p><a href="https://forever.warcraftlogs.com/reports/nvxPrGTLymYpHM9w?fight=9" target="_blank" rel="noreferrer">Warcraft Logs #9</a> · <a href="https://www.parseforge.gg/analyze/nvxPrGTLymYpHM9w?fight=9" target="_blank" rel="noreferrer">ParseForge casts</a> · <a href="https://wowforeverprogress.com/en/g/foundry/log/393240" target="_blank" rel="noreferrer">WoW Forever Progress</a></p><p>Dec 21 · Boss casts and damage use millisecond timestamps. Player casts are rounded to seconds. Blue bands show the plan. ParseForge puts Clout’s death at 2:41, Progress at 2:42.</p>':'';
  }
  const seconds=pull?.duration,goal=model.kill;
  let stats=[['Players',plan.members.length,'In your plan'],['Target DPS',num(plan.c.hp/240),'For a 4:00 kill'],['Modeled kill',clock(goal),goal?'With these inputs':'No kill in ten minutes'],['Planned actions',num(model.marks.length),'Includes boss cues']];
@@ -226,7 +230,7 @@ function refresh(){
 }
 function evidence(){
  const box=$('evidence');box.replaceChildren();if(!pull)return;
- if(!pull.reference){
+ if(!pull.reference||!pull.castOnly){
   const cues=mix.timing.events.filter(x=>x.i===-1&&x.kind==='boss'&&x.p&&x.p.t<=pull.duration);
   const timeDelta=x=>x.actual?((x.actual.t-x.t>=0?'+':'')+(x.actual.t-x.t).toFixed(1)+'s'):'—';
   const asPercent=n=>n==null?'—':Math.max(0,100*(1-n/plan.c.hp)).toFixed(1)+'%';
@@ -238,20 +242,7 @@ function evidence(){
    (rows.length?'<div class="tablewrap"><table><thead><tr><th>Mechanic</th><th>Plan</th><th>Pull</th><th>Delay</th><th>Plan HP</th><th>Pull HP</th></tr></thead><tbody>'+rows.join('')+'</tbody></table></div><p>HP is estimated from the configured starting health minus cumulative boss damage at each cue. Missing events, boss healing and different difficulty settings can skew it. A dash means no match or insufficient data.</p>':'<p>The attempt ended before the first planned mechanic.</p>')+'</section>';
   return;
  }
- const referenceWindows=raidWindows(plan.raid??defaultRaid(plan));
- if(![37,88,139].every((v,i)=>referenceWindows[i]?.at===v&&referenceWindows[i].end===v+11)){
-  box.innerHTML='<p>Custom phase clock. The Foundry movement test uses the original 0:37, 1:28 and 2:19 windows. Choose Original seven and reopen the replay to see it.</p>';return;
- }
- const rows=movement(pull,37);
- const before=rows.reduce((x,y)=>x+y.before,0),during=rows.reduce((x,y)=>x+y.during,0);
- const first=pull.actions.find(x=>x.name==='Execute');
- const fit=plan.c.first===37?Array.from({length:13},(_,i)=>({offset:i-6,casts:movement(pull,37+i-6).reduce((n,x)=>n+x.during,0)})).sort((a,b)=>a.casts-b.casts)[0]:null;
- const offset=fit?' Shifting all three windows together by up to six seconds either way, the lowest count was <b>'+fit.casts+'</b> at <b>+'+fit.offset+'s</b>.':'';
- const drop=before&&during<before?' Activity fell <b>'+Math.round(100*(1-during/before))+'%</b>.':'';
- box.innerHTML='<section class="card insight"><div><h2>Did melee stop on schedule?</h2><p>Across '+rows.length+' planned Squalls, the three warriors and two rogues made a total of <b>'+before+'</b> boss-targeted casts in the preceding 11-second windows and <b>'+during+'</b> during the Squalls we predicted.'+drop+offset+' This measures player activity. Exact boss casts are unknown.</p>'+
- '<p>First Execute at <b>'+clock(first.t)+'</b>'+(model.execute==null?'':', versus <b>'+clock(model.execute)+'</b> planned')+'. Foundry used two Protection warriors and no paladin. Their kill came 13 seconds before the original handoff to Bongclam.</p>'+
- '<div class="group"><button data-ability="Taunt">Inspect Taunts</button><button data-ability="Execute">Inspect Executes</button><a href="#report">Full timeline ↓</a></div></div>'+
- '<div class="tablewrap"><table><thead><tr><th>Plan</th><th>Before</th><th>During</th><th>After</th></tr></thead><tbody>'+rows.map((x,j)=>'<tr><td><button data-window="'+(j+1)+'">S'+(j+1)+' · '+clock(x.t)+'</button></td><td>'+x.before+'</td><td>'+x.during+'</td><td>'+x.after+'</td></tr>').join('')+'</tbody></table></div></section>';
+
 }
 $('evidence').onclick=e=>{
  const btn=e.target.closest('button');if(!btn)return;
@@ -411,7 +402,7 @@ $('saved').onchange=async e=>{
 };
 ctrl('blank',()=>switchPlan({...seven(),title:'New Chillhowl plan',members:[{name:'Player 1',role:'Tank',slot:-1,style:'melee',dps:0}]},false,true));
 ctrl('defaultPlan',()=>{
- const next=seven();next.fit=newFit();next.autoSim=true;
+ const next=setupSeven(seven(),newFit());
  const old=plan;switchPlan(next);if(old!==plan)syncTeam(true);
 });
 ctrl('latest',()=>{
@@ -435,9 +426,9 @@ ctrl('clear',()=>{serial++;attempts=[];setPull(null);say('Pull cleared. Your pla
 async function loadExample(){
  const id=++serial;
  say('Loading Foundry’s recorded casts…');
- const response=await fetch('./foundry.json?v=1');
- if(!response.ok)throw Error('Could not open the Foundry snapshot. Try again shortly.');
- const sample=foundry(await response.json());
+ const [response,hits]=await Promise.all([fetch('./foundry.json?v=1'),fetch('./foundry-hits.json?v=1')]);
+ if(!response.ok||!hits.ok)throw Error('Could not open the Foundry snapshot. Try again shortly.');
+ const sample=foundry(await response.json(),await hits.json());
  if(id!==serial)return;
  attempts=[sample];setPull(sample);say('');
 }
@@ -512,7 +503,7 @@ async function start(){
  if(saved){plan=saved.plan;lock=saved.locked}
  const workspace=route.get('guild');
  if(!returning&&!lock&&!saved&&(workspace==='forecast'||buildIndex>=0)){
-  plan.fit=newFit();plan.autoSim=true;
+  setupSeven(plan,newFit());
  }
  $('editor').hidden=example||lock||returning||workspace==='forecast'||buildIndex>=0;
  loading=!!(!lock&&!returning&&enabled(plan)&&!saved);
@@ -521,6 +512,7 @@ async function start(){
  if(example)await loadExample();
  if(!returning&&!lock&&enabled(plan))syncTeam(true);
  if(buildIndex>=0)$('builds').scrollIntoView({block:'start'});
+ if(location.hash==='#squalls')$('squalls').scrollIntoView({block:'start'});
  if(workspace==='forecast'&&location.hash==='#pairs'){$('pairs').querySelector('[data-fold=example]').open=true;$('pairs').scrollIntoView({block:'start'})}
 }
 start().catch(tell);

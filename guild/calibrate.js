@@ -1,3 +1,4 @@
+import {studyFor,studyIds,movementPhase} from './squalls.js?v=1';
 // The historical sim is frozen with the log. It is independent of today's sim.
 import {defaultRaid,raidPhase,raidWindows} from './raid-cues.js?v=1';
 import {players} from './plan.js?v=pull5';
@@ -50,7 +51,8 @@ export function validateFit(fit,members){
   const code=JSON.stringify([key,id]);if(seen.has(code))fail();seen.add(code);
   return {key,id,source,sim,duration,total,span:span.slice(),damage:damage?.slice()??null,kind,note,exposure};
  }).filter(x=>active.has(x.key));
- return {enabled:fit.enabled,fallback:fit.fallback,inputs,records};
+ if(fit.study!=null&&!studyIds.includes(fit.study))fail();
+ return {enabled:fit.enabled,fallback:fit.fallback,inputs,records,...(fit.study?{study:fit.study}:{})};
 }
 export function addRecord(plan,rec){
  const fit=plan.fit??newFit();
@@ -79,7 +81,7 @@ function partition(plan,i,duration,execute,events,squalls=[],smashes=[],prior=nu
  const span=zeros(),damage=events?zeros():null;
  const expected=raidWindows(raid);
  const windows=!squalls.length?expected:squalls.map((at,k)=>{
-  const q=expected[k],end=smashes.find(x=>x>at&&x<=at+20)??at+(q?q.end-q.at:raid.length);
+  const q=expected[k],end=smashes.find(x=>x>at&&x<=at+20)??Math.min(duration,at+11);
   return {at,end,tank:q?.tank??expected.at(-1)?.tank??raid.opener,lag:q?.lag||0};
  });
  const cuts=new Set([0,duration,c.go,c.go+15,execute]);
@@ -122,19 +124,19 @@ export function eventRecord(plan,i,pull,j,sim){
  if(normName(m.name)!==normName(actor.name)&&(normName(m.name)!==strip(actor.name)||pull.roster.filter(x=>strip(x.name)===strip(actor.name)).length!==1))
    throw Error('Historical player does not match '+m.name+'.');
  const exec=pull.actions.find(x=>x.i===j&&x.type==='cast'&&/^execute\b/i.test(x.name))?.t??null;
- const ends=pull.actions.filter(a=>a.i===-1&&a.type==='cast'&&/furious smash/i.test(a.name)).map(x=>x.t).sort((a,b)=>a-b);
+ const ends=pull.actions.filter(a=>a.i===-1&&a.type==='cast'&&(a.id===1304936||/furious smash/i.test(a.name))).map(x=>x.t).sort((a,b)=>a-b);
  const duration=pull.duration;
  const {span,damage,exposure}=partition(plan,i,duration,exec,events,pull.squalls,ends);
  const source=String(pull.start).slice(0,220);
  return {kind:'events',key:keyOf(m),id:'log:'+source,source,duration,sim,span,damage,exposure,total:sum(damage),
   note:(pull.kill?'Kill':'Wipe')+' · '+(pull.squalls?.length?'Logged Squalls':'Plan clock')+' · '+(ends.length?'Smash when available':'11s movement')+' · GO '+plan.c.go+'s · assumed assignments'};
 }
-export function summaryRecord(plan,i,{source,duration,sim,dps,execute=null,proxy=false,note,go,first}){
+export function summaryRecord(plan,i,{source,duration,sim,dps,execute=null,proxy=false,note,go,first,squalls=[],smashes=[]}){
  if(!okText(source,150)||!between(duration,10,maxTime)||!between(sim,1,20000)||!between(dps,.01,100000)||execute!=null&&!between(execute,0,duration))
    throw Error('Enter a fight label, 10–600s duration, positive sim and logged DPS. Execute must be inside the attempt.');
  const m=plan.members[i],c=plan.c;
  const prior=go!=null||first!=null?{...c,go:go??c.go,first:first??c.first}:null;
- const {span,damage,exposure}=partition(plan,i,duration,execute,null,[],[],prior);
+ const {span,damage,exposure}=partition(plan,i,duration,execute,null,squalls,smashes,prior);
  return {kind:proxy?'proxy':'summary',key:keyOf(m),id:'mean:'+norm(source),source:source.trim(),duration,sim,total:dps*duration,span,damage,exposure,
    note:note||'Fight average · plan movement and assignments · GO '+c.go+'s'+(execute!=null?' · Execute '+execute+'s':' · no logged Execute')};
 }
@@ -155,7 +157,8 @@ export function profile(plan,i){
   }
  }
  // Units are seconds of simulated output. Rebuild the NEW clock exactly once.
- const factor=base>0?equiv/base:(plan.fit?.fallback??100)/100;
+ const study=samples.length?null:studyFor(plan.fit?.study,m,dutyOf(m));
+ const factor=base>0?equiv/base:(study?.normal??(plan.fit?.fallback??100)/100);
  let rates=template.map(x=>factor*x);
  if(traces&&traceBase>0){
    const anchor=traceEquiv/traceBase;
@@ -164,7 +167,13 @@ export function profile(plan,i){
    const scale=traceEquiv/dot(learned,seconds);
    rates=rates.map((v,j)=>seconds[j]?learned[j]*scale*factor/anchor:v);
  }
- return {sim,rates,seconds,template,factor,traces,count:samples.length,proxy:samples.some(s=>s.kind==='proxy'),
+ if(study){
+  // Representative 11s average for the phase table. Damage ticks below
+  // distinguish the first three seconds and the rest of the channel.
+  rates[3]=rates[2]*(3*study.early+8*study.late)/11;
+  rates[4]=rates[2]*study.back;
+ }
+ return {sim,rates,study,seconds,template,factor,traces,count:samples.length,proxy:samples.some(s=>s.kind==='proxy'),
   logDps:duration?total/duration:null,ratio:duration?equiv/duration:null};
 }
 export function forecast(plan,base=false){
@@ -173,6 +182,8 @@ export function forecast(plan,base=false){
  let tank=raid.opener,handoff=0;
  for(const w of raid.phases){if(w.tank!==tank&&w.tank>=0)handoff=w.end+w.lag;tank=w.tank}
  const rows=[members.map(()=>0)],states=[],totals=[];
+ const movementLoss=members.map(()=>0);
+ const phases=profiles.some(x=>x.study)?raidWindows(raid):null;
  let kill=null,execute=null,twenty=null,total=0;
  const canBurn=tank>=0&&members.some((m,i)=>i!==tank&&(m.slot>=0&&m.slot<3||/warrior/i.test(m.role)));
  for(let t=0;t<maxTime;t++){
@@ -180,6 +191,10 @@ export function forecast(plan,base=false){
   const q=raidPhase(raid,t);
   if(canBurn&&execute==null&&twenty!==null&&t>=handoff+raid.secure&&!q.out)execute=t;
   const state=members.map((m,i)=>bucket(m,c,t,q,execute,i));states.push(state);
+  const move=phases&&movementPhase(phases,t);
+  // The move profile replaces the old hard stop, never multiplies it.
+  // Preserve GO, tank responsibility and the raid's own Execute gate.
+  const regular=move&&{...q,out:false,returned:false};
   const step=profiles.map((p,i)=>{
    const m=members[i];
    if(dutyOf(m)==='healer')return 0;
@@ -188,14 +203,18 @@ export function forecast(plan,base=false){
     const curve=t<240?trace[Math.floor(t/15)]:1;
     return p.sim*curve*p.rates[state[i]]*(m.slot<3?(1+.2*c.exec/100)/(state[i]===6?1+c.exec/100:1):1);
    }
+   if(move&&p.study)return p.sim*p.rates[bucket(m,c,t,regular,execute,i)]*p.study[move];
    return p.sim*p.rates[state[i]];
   });
   const amount=sum(step),fraction=amount>0?Math.min(1,(c.hp-total)/amount):1;
+  if(move)for(const [i,p] of profiles.entries()){
+   if(p.study)movementLoss[i]+=fraction*(p.sim*p.rates[bucket(members[i],c,t,regular,execute,i)]-step[i]);
+  }
   if(twenty==null&&amount>0&&total+amount>=.8*c.hp-1e-7)twenty=t+Math.max(0,.8*c.hp-total)/amount;
   rows.push(rows.at(-1).map((v,i)=>v+step[i]*fraction));total+=fraction*amount;
   if(total>=c.hp-1e-6)kill=t+fraction;
  }
  const duration=kill??maxTime;
  for(let i=0;i<members.length;i++)totals.push(rows.at(-1)[i]/duration);
- return {rows,kill,twenty,execute,handoff,fit:base?null:{profiles,totals,states,duration}};
+ return {rows,kill,twenty,execute,handoff,fit:base?null:{profiles,totals,states,duration,movementLoss}};
 }

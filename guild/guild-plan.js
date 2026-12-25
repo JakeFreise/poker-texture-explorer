@@ -1,5 +1,6 @@
+import {kills} from './squalls.js?v=1';
 import {defaultRaid,checkRaid,raidActions} from './raid-cues.js?v=1';
-import {newFit,validateFit,forecast,setSim,partyOf,dutyOf} from './calibrate.js?v=1';
+import {newFit,validateFit,forecast,setSim,partyOf,dutyOf} from './calibrate.js?v=2';
 import {snapshot} from './encounter.js?v=3';
 
 import {defaults,validated,people,maxTime} from './projection.js?v=1';
@@ -115,10 +116,21 @@ export function removeMember(p,i){
  if(p.fit)p.fit=validateFit(p.fit,p.members);
  p.marks=p.marks.filter(x=>x.i!==i).map(x=>({...x,i:x.i>i?x.i-1:x.i}));
 }
-export function foundry(raw){
+export function foundry(raw,hits=null){
  const roster=raw.roster.map((x,i)=>({...x,guid:'foundry-'+i}));
  const actions=raw.casts.map(([t,i,spell,target])=>({t,i,type:'cast',name:raw.spells[spell],target:raw.targets[target],id:0}));
  for(const [t,i,cause] of raw.deaths)actions.push({i,t,id:0,type:'death',name:'Death',target:cause});
+ if(hits){
+  const log=kills.find(x=>x.code===raw.code&&x.fight===raw.fight);
+  const events=hits.map(([ms,i,damage])=>({t:ms/1000,i,damage}));
+  for(const [a,b] of log.windows){
+   actions.push({i:-1,type:'cast',t:a/1000,name:'Frigid Squall',target:'',id:1302882});
+   if(b!=null)actions.push({i:-1,type:'cast',t:b/1000,name:'Furious Smash',target:'',id:1304936});
+  }
+  actions.sort((a,b)=>a.t-b.t);
+  return {roster,actions,kill:true,ended:true,events,squalls:log.windows.map(([a])=>a/1000),
+   duration:log.ms/1000,start:'Foundry · Fight 9',castOnly:false,reference:true};
+ }
  actions.sort((a,b)=>a.t-b.t);
  return {roster,actions,kill:true,ended:true,events:[],squalls:[],duration:raw.duration,start:'Foundry · Fight 9',castOnly:true,reference:true};
 }

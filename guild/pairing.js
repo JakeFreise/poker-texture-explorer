@@ -1,4 +1,4 @@
-import {simFor, keyOf, dutyOf, newFit, addRecord, eventRecord, summaryRecord, checkPull} from './calibrate.js?v=1';
+import {simFor, keyOf, dutyOf, newFit, addRecord, eventRecord, summaryRecord, checkPull} from './calibrate.js?v=2';
 import {people} from './projection.js?v=1';
 
 const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -117,7 +117,7 @@ export function renderPairs(el,plan,model,pull,mix,disabled,change,learn){
   <button class="primary" type="submit">Add pair</button>
  </form>`:'<p>'+(pull?'Clear the pull to edit historical averages.':'Unlock the plan to edit historical averages.')+'</p>';
  const proxy=alpaca<0||hasOwn||tried?'':
-  '<p><b>Optional Fury example</b> · Woogie’s first Whirlwind at 7s approximates GO. Squall 1 is estimated at 38s. His first Execute was at 159s. The model estimates time lost to movement before applying Alpaca’s own sim and schedule.</p>'+
+  '<p><b>Optional Fury example</b> · Woogie’s first Whirlwind at 7s approximates GO. His first Squall was at 35.01s. His first Execute was at 159s. The model estimates time lost to movement before applying Alpaca’s own sim and schedule.</p>'+
   (allowProxy?'<button data-proxy type="button">'+(pull?'Try proxy in next plan':'Try Woogie’s ratio on Alpaca')+'</button>':'');
  el.innerHTML=styles+'<section class="card pairbox"><div class="between"><h2>Pair logs with WoWSims</h2><span>'+records.length+' pair'+(records.length===1?'':'s')+'</span></div>'+
   (tried?'<p class="gold">Woogie’s example is in Alpaca’s history. Adding Alpaca’s own sample replaces it.</p>':'')+
@@ -151,8 +151,8 @@ export function renderPairs(el,plan,model,pull,mix,disabled,change,learn){
   const apply=p=>{
    enable(p);
    if(keyOf(p.members[alpaca])!==keyOf(plan.members[alpaca]))throw Error('The roster changed. Select the proxy again.');
-   addRecord(p,summaryRecord(p,alpaca,{source:proxySource,sim:746.63,dps:352,duration:188,go:7,first:38,execute:159,proxy:true,
-    note:'Illustration only · Dec 21 log, Dec 25 gear · DPS scope unverified · GO 7s and first Squall 38s estimated · Execute 159s'}));
+   addRecord(p,summaryRecord(p,alpaca,{source:proxySource,sim:746.63,dps:352,duration:188.078,go:7,squalls:[35.01,86.18,137.352],smashes:[46,97.187,148.356],execute:159,proxy:true,
+    note:'Illustration only · Dec 21 log, Dec 25 gear · GO 7s estimated · logged Squall & Smash · Execute 159s'}));
   };
   if(pull)learn(apply);else change(apply);
  });

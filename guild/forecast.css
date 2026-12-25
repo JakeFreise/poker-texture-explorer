@@ -38,3 +38,35 @@
  .jumpbar button{font-size:.86rem;padding-inline:9px}
 }
 
+
+#squalls{scroll-margin-top:12px}
+#squalls .statsline{margin-top:10px}
+#squalls .qstats b{font-size:1.3rem}
+#squalls .qstats>div:first-child{border-color:var(--ice)}
+#squalls .qstats>div:nth-child(3){border-color:#ff97bb}
+#squalls .qstats>div:last-child b{font-size:1rem;line-height:1.95}
+.qphases{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(180px,100%),1fr));gap:5px;margin:14px 0}
+.qphases>div{padding:9px 13px;background:#183449;border-radius:5px}
+.qphases b{color:#caf2ff;font-size:1rem}
+.qform{display:flex;align-items:end;flex-wrap:wrap;gap:10px;margin:12px 0 4px}
+.qform label{color:var(--muted);font-size:.85rem;flex:1;min-width:min(210px,100%)}
+.qform select{display:block;margin-top:4px;width:100%}
+.qform button{min-height:38px}
+#squalls #traceSource{color:#d8eaf7;font-size:.88rem}
+#squalls .small{color:var(--muted);font-size:.83rem}
+#squalls .decay{background:#2c4055;border-radius:4px;height:4px;margin:5px 0}
+#squalls .decay i{display:block;height:100%;background:#75d4d2;border-radius:4px}
+#squalls th{vertical-align:bottom}
+@media(max-width:650px){
+ #squalls .statsline{grid-template-columns:1fr 1fr}
+ .qphases{grid-template-columns:1fr 1fr}
+ .qphases>div{padding:8px}
+ #squalls .qphases small{font-size:.73rem}
+ .qphases b{font-size:.88rem}
+ #squalls .qstats>div:last-child b{line-height:1.4}
+ #squalls summary{font-size:.9rem}
+}
+
+.guild #squalls[aria-busy=true] :is(.qstats,.qphases,.qrange,.qloss){visibility:hidden}.guild #squalls[aria-busy=true] h2:after{content:" · updating";font-size:.75em;color:#ffd487}
+#squalls[aria-busy=true] .between:first-child:after{content:"Recalculating boss HP and tank swaps…";display:block;color:#ffd487}
+#squalls .qphases b+small{display:block;overflow-wrap:anywhere;margin-top:5px}

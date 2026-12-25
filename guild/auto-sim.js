@@ -1,9 +1,9 @@
 import {jobFor,applies,source,iterations,version} from './sim-input.js?v=1';
 import {scheduleSims} from './sim-queue.js?v=1';
 import {people} from './projection.js?v=1';
-import {newFit,dutyOf,setSim} from './calibrate.js?v=1';
+import {newFit,dutyOf,setSim} from './calibrate.js?v=2';
 import {blank} from './sync.js?v=pull5';
-import {checkedShopping,applyBuilds,checkPlan} from './guild-plan.js?v=3';
+import {checkedShopping,applyBuilds,checkPlan} from './guild-plan.js?v=4';
 
 const esc=x=>String(x).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmt=n=>n.toFixed(1);
@@ -99,7 +99,7 @@ export function mountSims(el,{current,change,render,buildUI,guard}){
     if(r.error)return '<tr><td>'+people[slot].alias+'</td><td colspan="4" class="gold">'+esc(r.error)+'</td></tr>';
     const fit=model.fit?.profiles[i];
     const cast=Object.entries(s.timing).map(([id,times])=>esc(labels[id]||id)+' '+(r.casts[id]??0).toFixed(2)+' / '+times.length);
-    return '<tr><td>'+people[slot].alias+'</td><td>'+fmt(r.dps)+' ± '+fmt(1.96*r.sd/Math.sqrt(r.n))+'</td><td class="ice">'+fmt(model.fit.totals[i])+'</td><td>'+(fit?.proxy?'Proxy':fit?.count||'None')+'</td><td>'+cast.join(' · ')+'</td></tr>';
+    return '<tr><td>'+people[slot].alias+'</td><td>'+fmt(r.dps)+' ± '+fmt(1.96*r.sd/Math.sqrt(r.n))+'</td><td class="ice">'+fmt(model.fit.totals[i])+'</td><td>'+(fit?.proxy?'Proxy':fit?.study?fit.study.n+' '+fit.study.spec:fit?.count||'None')+'</td><td>'+cast.join(' · ')+'</td></tr>';
    }).join('')+'</tbody></table></div>'+
    last.map(({slot,s,gear})=>'<details><summary>'+people[slot].alias+' · '+gear.filter(Boolean).length+' items · '+s.included.length+' consumables</summary>'+
     '<p>'+esc(source(slot))+'</p><p>Party buffs · '+(s.partyBuffs.devotionAura?'Devotion ':'')+(s.partyBuffs.manaSpringTotem?'Mana Spring':'')+(!Object.keys(s.partyBuffs).length?'None':'')+'</p>'+
@@ -129,7 +129,7 @@ export function mountSims(el,{current,change,render,buildUI,guard}){
   const msg=errors.map(j=>people[j.slot].alias+' excluded · '+j.result.error).join(' ');
   const offhand=last.some(j=>j.slot===2&&!j.gear[15]);
   const trial=plan.shopping?.filter(r=>r.preview).map(r=>r.player)??[];
-  const txt=(trial.length?'Local bracket preview · '+trial.join(', ')+'. ':'')+(last.length-errors.length)+' / '+jobs.length+' simulated · '+paired+' with personal logs. '+(!paired?'Using the encounter model and unpaired factor. ':'')+
+  const txt=(trial.length?'Local bracket preview · '+trial.join(', ')+'. ':'')+(last.length-errors.length)+' / '+jobs.length+' simulated · '+paired+' with personal logs. '+(plan.fit?.study?'Role estimates use measured Squall damage. ':!paired?'Using the encounter model and unpaired factor. ':'')+
    (offhand?'Alpaca has an empty off-hand. ':'')+msg;
   status(txt,errors.length>0);records(plan,model);buildUI.simulated(last);
  }

@@ -426,7 +426,7 @@ nav .brand img{margin-right:9px}nav .brand span{color:#f4ce86}
 </div></div>
 <div id="seek"><span>−3:00</span><input type="range" id="scrub" aria-label="Seek from prep through kill target" min="-180" max="240" step="1" value="0"><span>4:00</span></div>
 <div id="settings">
-<label>First Squall <select id="s1"></select></label><button type="button" id="sync" disabled>Mark Squall 1</button><span id="hint">Mark it at 0:31–0:45 to shift later boss cues. Squall timing does not move potion reminders.</span>
+<label>First Squall <select id="s1"></select></label><button type="button" id="sync" disabled>Mark Squall 1</button><span id="hint">Recent median 0:41. Mark at 0:31–0:46 to shift later boss cues. Squall timing does not move potion reminders.</span>
 </div>
 <div id="track" role="img" aria-label="Combat timer with tank assignments, Squalls, planned Oil of Immolation and Juju Flurry durations, and potion cooldowns"></div>
 <section id="potionOrder" aria-label="Potion cooldowns">
@@ -438,6 +438,7 @@ nav .brand img{margin-right:9px}nav .brand span{color:#f4ce86}
 <div class="hpTop"><b>Boss HP at each Squall · simple pace</b><span class="micro">Estimate only</span></div>
 <div id="hpPhases"></div>
 <p id="hpRead"></p>
+<p>This clock uses the selected finish time. <a style="color:var(--frost);font-weight:700" href="damage.html?guild=forecast#squalls">See the seven-player DPS forecast with logged Squalls</a></p>
 <a style="color:var(--frost);font-weight:700" id="damageLink" href="damage.html" target="_blank" rel="noopener">Damage timeline · carry kits, GO and Squall 1 to the pull comparison ↗</a>
 <details id="hpModel"><summary>Adjust pace or enter observed HP</summary>
 <div class="hpInputs">
@@ -914,8 +915,8 @@ const color=c=>'var(--'+c+')';
 const first=byId('s1'), person=byId('role'), extra=byId('escape');
 for(let i=0;i<roles.length;i++)person.add(new Option(roles[i],String(i)));
 if(initialPlayer>=0)person.value=String(initialPlayer);
-for(let t=31;t<=45;t++)first.add(new Option(f(t),String(t)));
-first.value='37';
+for(let t=31;t<=46;t++)first.add(new Option(f(t),String(t)));
+first.value='41';
 let t=0,baseT=0,ref=0,running=false,r=0,qs=[],starts=[],cues=[],slots=[],shown=[],latest='',msg='';
 const set=(id,txt)=>{const e=byId(id);if(e.textContent!==txt)e.textContent=txt};
 const isMelee=()=>r<=5, isWar=()=>r<=3;
@@ -1400,7 +1401,7 @@ function paint(){
  byId('scrub').value=now;
  byId('scrub').setAttribute('aria-valuetext',f(now));
  byId('back').disabled=now<=-180;byId('forward').disabled=now>=240;
- byId('sync').disabled=now<31||now>45;
+ byId('sync').disabled=now<31||now>=47;
  for(const p of document.querySelectorAll('.pointer')){p.hidden=t<0;p.style.left=Math.max(t,0)*100/240+'%'}
 }
 function jump(a,run=false){
@@ -1413,14 +1414,14 @@ function tick(){
  paint()
 }
 byId('play').onclick=()=>{tick();if(t>=240){resetCalls();resetH();jump(0,true);rebuild()}else jump(t,!running)};
-byId('reset').onclick=()=>{byId('seenHp').value='';first.value='37';resetCalls();resetH();jump(0);rebuild()};
+byId('reset').onclick=()=>{byId('seenHp').value='';first.value='41';resetCalls();resetH();jump(0);rebuild()};
 byId('prep').onclick=()=>{resetCalls();resetH();jump(-180,true);rebuild()};
 byId('back').onclick=()=>jump([...cues].reverse().find(c=>c.sec<t)?.sec??-180);
 byId('forward').onclick=()=>jump(cues.find(c=>c.sec>t)?.sec??240);
 byId('scrub').oninput=e=>jump(+e.currentTarget.value);
 first.onchange=person.onchange=extra.onchange=rebuild;
 useDeceit.onchange=()=>adjustPickup(null);
-byId('sync').onclick=()=>{first.value=String(Math.max(31,Math.min(45,Math.floor(t))));rebuild();set('status','Squall 1 marked at '+f(+first.value)+'. Later boss cues moved. Potion cooldowns stayed fixed.')};
+byId('sync').onclick=()=>{first.value=String(Math.max(31,Math.min(46,Math.floor(t))));rebuild();set('status','Squall 1 marked at '+f(+first.value)+'. Later boss cues moved. Potion cooldowns stayed fixed.')};
 async function copyCalls(msg){
  try{await navigator.clipboard.writeText(msg);byId('backup').hidden=true;set('status',roles[r]+' plan copied. Paste it in Discord.')}
  catch{const area=byId('backup');area.hidden=false;area.value=msg;area.focus();area.select();set('status','Copy the selected message and paste it in Discord.')}
