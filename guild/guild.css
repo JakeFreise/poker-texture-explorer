@@ -1,0 +1,60 @@
+.guild .hero{padding-block:20px;margin:16px 0}
+.guild .hero h1{font-size:clamp(2rem,4vw,2.8rem)}
+.guild .tools,.guild .current{margin:15px 0}
+.guild .current{border-block:1px solid var(--line);padding:14px 0;overflow-wrap:anywhere}
+.guild .current small{display:block;color:var(--muted)}
+.guild .current b{font-size:1.06rem}
+.guild #message,.guild #authState{color:var(--gold);overflow-wrap:anywhere}
+.guild #message:empty{display:none}
+.guild #message:not(:empty){padding:10px 14px;border-radius:7px;background:#392f20}
+.guild #loaded,.guild #editor,.guild #wclBox{border-top:2px solid #477ba0}
+.guild #loaded p,.guild #wclBox p,.guild #editor p,.guild .insight p{margin:8px 0}
+.guild #sources p,.guild .insight p,.guild #editor p{font-size:.91rem}
+.guild #sources p:last-child{margin-bottom:0}
+.guild #sources b,.guild .insight b{color:var(--ink)}
+.guild #example,.guild #pullName{color:var(--gold)}
+.guild #wclBox code{color:var(--ice);overflow-wrap:anywhere}
+.guild #url,.guild #publicId{width:min(440px,100%)}
+.guild .insight{display:grid;grid-template-columns:1.25fr 1fr;align-items:center;gap:20px}
+.guild .insight .tablewrap{margin:0}
+.guild .insight td{padding-block:5px}
+.guild .insight td:nth-child(3){color:var(--gold);font-weight:700}
+.guild .insight td button,.guild #score button{color:var(--ice);font-weight:600}
+.guild .tablewrap{max-width:100%;min-width:0;overflow:auto}
+.guild #fields label{display:flex;flex-direction:column;color:var(--muted);font-size:.86rem;gap:5px}
+.guild #fields .group{margin:12px 0;align-items:flex-end}
+.guild input[type=number]{width:105px}
+.guild #health{width:140px}
+.guild #draftName{width:min(300px,78vw)}
+.guild #members input:not([type=number]){width:195px}
+.guild #members button,.guild #marks button{font-size:.85rem;color:var(--low)}
+.guild #marks{max-height:320px;overflow:auto;margin:8px 0}
+.guild #marks>div{display:flex;justify-content:space-between;gap:10px;align-items:center;border-bottom:1px solid var(--line);padding:5px 0;overflow-wrap:anywhere}
+.guild #marks button{min-height:32px;padding:5px 8px}
+.guild #plot text{fill:#b8cfe3;font:12px system-ui}
+.guild #tracks{--stub:196px}
+.guild .trackLabel button,.guild .trackLabel small{white-space:normal;overflow-wrap:anywhere}
+.guild .trackLabel small{padding-right:15px}
+.guild #report .trackLabel button{font-size:.92rem;line-height:1.2}
+.guild .axisLabel{max-width:calc(var(--stub) - 58px)}
+.guild #readout{white-space:pre-wrap}
+@media(max-width:820px){
+ .guild .insight{grid-template-columns:minmax(0,1fr);gap:6px}
+ .guild #tracks{--stub:150px}
+ .guild #members input:not([type=number]){width:154px}
+ .guild #members td:first-child{position:static}
+}
+@media(max-width:570px){
+ .guild #tracks{--stub:112px}
+ .guild .axisLabel{font-size:.7rem;max-width:65px}
+ .guild #report .trackLabel button{font-size:.8rem}
+ .guild #plot text{font-size:10px}
+ .guild #report select{max-width:100%}
+ .guild .group,.guild .current>div,.guild .between>div{min-width:0;max-width:100%}
+ .guild .tools button,.guild .current button{padding:6px 8px;font-size:.82rem}
+ .guild .tablewrap td:first-child button{white-space:normal;max-width:130px}
+ .guild #score button{min-width:96px;overflow-wrap:anywhere}
+ nav div{flex-wrap:wrap;justify-content:flex-end}
+}
+.guild .trackLabel:has(b:only-child):has(+ .timed .amber) .keys b{color:var(--gold)}
+.guild #score td:nth-child(2){white-space:normal;min-width:110px;overflow-wrap:anywhere}

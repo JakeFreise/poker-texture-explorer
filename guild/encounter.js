@@ -28,6 +28,7 @@ const aliases=new Map(Object.entries({
  frostaura:'frostresistanceaura'
 }));
 const canon=s=>aliases.get(key(s))||key(s);
+export const spellKey=canon;
 const shorthand={frigidsquall:'Squall',furioussmash:'Smash',oilofimmolation:'Oil',jujuflurry:'Flurry',
  frostprotection:'Frost',majormanapotion:'Mana',mightyrage:'Rage',frostresistanceaura:'FR aura',devotionaura:'Devo',
  sunderarmor:'Sunder',mindblast:'MB',judgement:'Judge',sealoffury:'Seal',righteousfury:'RF',shieldslam:'Slam',bloodrage:'BR',berserking:'Berserk'};
@@ -108,7 +109,9 @@ export function align(plan,pull){
    if(x.type==='gain'&&x.i>=0&&!['frostprotection','jujuflurry','oilofimmolation','mightyrage','berserking','frostresistanceaura','devotionaura','sealoffury','bloodrage','fade','deceit'].includes(x.k))continue;
    const prev=last.get(id);
    const limit=x.i===-1&&['frigidsquall','furioussmash'].includes(x.k)?20:x.type==='gain'||prev?.type==='gain'?1:0.2;
-   if(prev&&x.t-prev.t<=limit){
+   // Each row in a second-resolution cast export is already a distinct cast.
+   const repeated=pull.castOnly&&x.i>=0&&x.type==='cast'&&prev?.type==='cast';
+   if(prev&&!repeated&&x.t-prev.t<=limit){
     if((x.k==='furioussmash'&&x.type==='cast')||(prev.type==='gain'&&x.type==='cast')){
       signals[signals.indexOf(prev)]=x;last.set(id,x);
     }

@@ -4,12 +4,18 @@
 <title>Chillhowl · Damage timeline | blob.ink</title>
 <meta property="og:title" content="Chillhowl · Damage timeline"><meta property="og:description" content="Build a seven-player damage forecast and compare each Chillhowl pull with the plan."><meta property="og:image" content="https://blob.ink/guild/card.jpg">
 <link rel="icon" href="logo.svg"><link rel="stylesheet" href="damage.css?v=2">
-<script type="module" src="damage.js?v=2"></script></head>
+<meta name="referrer" content="no-referrer">
+<script type="module">
+const q=new URLSearchParams(location.search);
+if(q.has('guild')||q.has('code')||q.has('error'))await import('./guild.js?v=1');
+else await import('./damage.js?v=3');
+</script></head>
 <body>
 <header><nav><a class="brand" href="./"><img src="logo.svg" alt="">blob<span>.</span>ink</a><div><a href="./?view=matrix">Raid matrix</a><a href="./clock.html?rev=9">Raid clock</a><a href="#setup">WoWSims ↓</a></div></nav></header>
 <main>
 <section class="hero"><div class="eyebrow">BARROW DEEPS &nbsp; / &nbsp; CHILLHOWL &nbsp; / &nbsp; 7 PLAYERS</div>
 <h1>Damage timeline</h1>
+<div class="group" style="margin:10px 0"><a class="ice" href="?guild=planner">Edit roster &amp; import reports</a> · <a class="gold" href="?guild=foundry">View Foundry’s 3:08 kill</a></div>
 <p>Set the plan before the pull. Compare damage, casts and cooldowns on the same clock.</p></section>
 <div id="statusbar" class="between"><span id="status"></span><div class="group"><a href="#setup">Edit forecast</a><button id="topLock">Lock forecast</button><button id="topDemo">Try a sample wipe</button><a id="logLink" href="#pull">Compare a pull</a></div></div>
 <section class="metrics" id="metrics" aria-label="Forecast summary"></section>

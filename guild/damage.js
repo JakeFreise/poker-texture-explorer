@@ -1,7 +1,7 @@
 import {project,defaults,benchmark,pace,simDps,iterations,people,validated,limits,observed,value,checkpoints,phase,maxTime,readSim} from './projection.js?v=1';
-import {createLogReader} from './chill-log.js?v=2';
-import {align,plannedActions,validateScript,makeScript} from './encounter.js?v=2';
-import {setupScript,defaultScript,clockScript,makeTimeline} from './report.js?v=2';
+import {createLogReader} from './chill-log.js?v=3';
+import {align,plannedActions,validateScript,makeScript} from './encounter.js?v=3';
+import {setupScript,defaultScript,clockScript,makeTimeline} from './report.js?v=3';
 const $=id=>document.getElementById(id);
 const n=x=>x==null?'—':Math.round(x).toLocaleString('en-US');
 const time=x=>x==null?'—':Math.floor(Math.round(x)/60)+':'+String(Math.round(x)%60).padStart(2,'0');

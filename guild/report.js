@@ -1,5 +1,5 @@
 import {people} from './projection.js?v=1';
-import {shortAction,makeScript,validateScript,snapshot,tierKit} from './encounter.js?v=2';
+import {shortAction,makeScript,validateScript,snapshot,tierKit} from './encounter.js?v=3';
 import {exchange,cached} from './sync.js?v=pull5';
 
 const $=id=>document.getElementById(id);
@@ -14,7 +14,7 @@ const cueNote=r=>r.relative?signed(r.relative.delta)+' vs '+r.relative.name:'—
 const note=r=>r.status==='paired'?signed(r.actual.t-r.p.t):labels[r.status];
 const eventLabel=a=>seen[a.type]+(a.target?' → '+a.target:'');
 const tierOf=(q,i)=>[0,1,2].find(t=>tierKit(i,t).every((x,k)=>q[k]===x));
-const longName=a=>name(a.i)+' · '+a.name;
+
 const clamp=(n,min,max)=>Math.max(min,Math.min(max,n));
 export function defaultScript(url){
  const sc=makeScript();
@@ -78,9 +78,11 @@ export function setupScript({current,change,disabled}){
 
 export function makeTimeline({refresh,seek,focus}){
  let state,marks=[],audit=[],limit=90,range=null,drag=null,mode='script',data,filter='';
+ const name=i=>i===-1?'Chillhowl':(state.roster||people)[i]?.alias||'Other';
+ const longName=a=>name(a.i)+' · '+a.name;
  const within=t=>t>=state.a&&t<=state.b;
  const ratio=t=>100*(t-state.a)/(state.b-state.a);
- const inScope=x=>(state.who===-1||x.i===-1||x.i===state.who)&&(!filter||x.name.toLowerCase().includes(filter)||x.actual?.name?.toLowerCase().includes(filter));
+ const inScope=x=>(!state.lanes||state.lanes.includes(x.i))&&(state.who===-1||x.i===-1||x.i===state.who)&&(!filter||x.name.toLowerCase().includes(filter)||x.actual?.name?.toLowerCase().includes(filter));
  const changeRange=(lo,hi,key='custom')=>{
    if(hi-lo<1)return;
    range=[lo,hi,key];limit=90;refresh(true);
@@ -111,7 +113,7 @@ export function makeTimeline({refresh,seek,focus}){
    state=input;
    const {c,model,script,pull,who,a,b,sample}=state;
    $('reportName').textContent=!pull?'Plan only':(sample?'Sample wipe':pull.kill?'Kill':pull.ended?'Wipe':'Partial pull')+' · '+pretty(pull.duration);
-   $('graphLabel').textContent=(who<0?'Raid':name(who))+($('mode').value==='rate'?' DPS':' damage');
+   $('graphLabel').textContent=state.graphLabel||(who<0?'Raid':name(who))+($('mode').value==='rate'?' DPS':' damage');
    $('timeSpan').textContent=pretty(a)+' – '+pretty(b);
    data=state.timing;
    $('inspect').textContent='';
@@ -160,14 +162,18 @@ export function makeTimeline({refresh,seek,focus}){
     });
     return '<div class="strip '+(side==='p'?'blue':'amber')+'">'+(side==='actual'?future:'')+bits+'</div>';
    }
-   const lanes=actors.filter(i=>who===-1||i===-1||i===who);
+   const lanes=(state.lanes||actors).filter(i=>who===-1||i===-1||i===who);
    $('bands').innerHTML=lanes.map(i=>{
      const rows=events.filter(r=>r.i===i),hits=audit.filter(r=>r.i===i);
-     const caption=i===-1?'Boss':people[i].role.split(' ')[0];
-     return '<div class="track"><div class="trackLabel actor'+i+'">'+(i===-1?'<strong>Chillhowl</strong>':'<button data-actor="'+i+'">'+name(i)+'</button>')+'<small>'+caption+'</small><span class="keys"><b>P</b>'+(pull?'<b>A</b>':'')+'</span></div><div class="timed">'+ticks+bands+line(rows,'p')+(pull?line(hits,'actual'):'')+'</div></div>';
+     const actor=state.roster?.[i];
+     const caption=i===-1?'Boss':actor?actor.role:people[i].role.split(' ')[0];
+     const usePlan=!actor||actor.plan!=null,useLog=pull&&(!actor||actor.actual!=null);
+
+     return '<div class="track"><div class="trackLabel actor'+i+'">'+(i===-1?'<strong>Chillhowl</strong>':'<button data-actor="'+i+'">'+esc(name(i))+'</button>')+'<small>'+esc(caption)+'</small><span class="keys">'+(usePlan?'<b>P</b>':'')+(useLog?'<b>A</b>':'')+'</span></div><div class="timed">'+ticks+bands+(usePlan?line(rows,'p'):'')+(useLog?line(hits,'actual'):'')+'</div></div>';
    }).join('');
    $('trackHelp').textContent=(pull?'P = plan. A = actual. Hatched rows are outside the log. ':'P = plan. Load a pull to see the corresponding actual rows. ')+(mode==='script'?'':'The top row retains the planned key actions. ')+
     'Drag the graph to zoom. Select a mark to inspect it or a player to filter. The green line marks GO.';
+   if(state.help)$('trackHelp').textContent=state.help;
    if(mode!=='script'&&!pull)$('inspect').textContent='Load a pull to see '+(mode==='cast'?'casts and first swings.':'aura gains and losses.');
    if(filter&&!audit.length&&!events.length)$('inspect').textContent='No matching events in this selection.';
    ledger();
@@ -188,7 +194,7 @@ export function makeTimeline({refresh,seek,focus}){
    $('logRows').innerHTML=audit.slice(0,limit).map(({i,p,actual:x,name:spell,status},j)=>{
      const row=audit[j],both=p&&x;
      const more=scripted?'<td>'+(p?pretty(p.t):'—')+'</td><td>'+(x?pretty(x.t):'—')+'</td><td class="'+(both&&Math.abs(p.t-x.t)>=3?'gold':'')+'">'+note(row)+'</td><td>'+cueNote(row)+'</td>':'<td>'+pretty(x.t)+'</td><td>'+seen[x.type]+'</td><td>'+esc(x.target||'—')+'</td>';
-     return '<tr><td>'+name(i)+'</td><td><button data-logrow="'+j+'">'+esc(spell)+'</button></td>'+more+'</tr>';
+     return '<tr><td>'+esc(name(i))+'</td><td><button data-logrow="'+j+'">'+esc(spell)+'</button></td>'+more+'</tr>';
    }).join('')||'<tr><td colspan="5">No events in this selection</td></tr>';
  }
  $('showMore').onclick=()=>{limit+=150;ledger()};
