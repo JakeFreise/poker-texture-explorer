@@ -1,0 +1,13 @@
+details.tankMacros:not([hidden]){display:block;margin:11px 0;padding:12px 15px;background:#131d2a;color:#eef7fb;border:1px solid #344b5c;border-radius:10px;min-width:0}
+details.tankMacros[hidden]{display:none}
+.tankMacros summary{cursor:pointer;color:#92e3ef;font-size:16px;line-height:1.35;font-weight:700}
+.tankMacros p{margin:6px 0;color:#c4d5e4;font-size:14px;line-height:1.45}
+.tankMacros p:empty{display:none}
+.tankMacros .macroRoute{color:#a6f1cc;font-weight:700;margin:11px 0 3px}
+.macroCards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,350px),1fr));gap:12px;margin:11px 0}
+.macroCards section{min-width:0;border:1px solid #35495c;border-radius:8px;padding:10px;background:#101925}
+.macroCards section>div{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:8px}
+.macroCards span{font-size:13px;color:#aac1d6}
+.macroCards button{margin-left:auto;cursor:pointer;font-size:14px;font-weight:700;min-height:36px;border-radius:6px;border:1px solid #418899;background:#143645;color:#a6ebfb;padding:6px 10px}
+.macroCards button:hover{background:#225465}
+.macroCards textarea{display:block;box-sizing:border-box;background:#091321;color:#ecf6ff;width:100%;min-width:0;min-height:128px;height:auto;margin:0;border:1px solid #35495c;padding:9px;border-radius:6px;font:14px/1.45 ui-monospace,Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhere;resize:vertical}
