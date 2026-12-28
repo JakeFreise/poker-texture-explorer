@@ -1,0 +1,189 @@
+/* The axis, encounter bands, casts and traces share one scroll position. */
+#ch18-lab .ft-chart{--label:119px;--laneH:44px;--unit:44px;--gutter:23px;min-width:0}
+#ch18-lab .ft-chart:not(:has(+aside)){grid-column:1/-1}
+#ch18-lab .ft-chart .head{gap:6px 12px;padding:11px 14px}
+#ch18-lab .ft-chart .head p{margin-top:3px}
+#ch18-lab .ft-chart .ft-instruction{padding:0 14px 10px}
+#ch18-lab .ft-plan{display:inline-block;margin-left:4px;background:var(--raised);border:1px solid var(--edge);font-size:11px;font-weight:600;color:var(--ice);border-radius:5px;padding:2px 7px;vertical-align:middle}
+#ch18-lab .ft-bar-key{display:flex;align-items:center;gap:4px 14px;flex-wrap:wrap;padding:0 14px 10px}
+#ch18-lab .ft-bar-key span{display:flex;align-items:center;gap:5px}
+#ch18-lab .ft-bar-key span:before{content:"";width:22px;height:8px;background:color-mix(in srgb,var(--ok) 40%,transparent);border-left:2px solid var(--ok);border-radius:2px}
+#ch18-lab .ft-bar-key span:nth-child(2):before{background:repeating-linear-gradient(115deg,var(--edge) 0 3px,var(--raised) 3px 6px);border-color:var(--dim)}
+#ch18-lab .ft-chart .ft-finish{position:absolute;top:50%;transform:translateY(-50%);font-size:12px;white-space:nowrap;background:var(--panel);margin-right:3px;min-height:20px;padding-inline:6px;border-radius:3px}
+#ch18-lab .ft-scroll{container-type:inline-size;overflow-x:auto;overscroll-behavior-inline:contain;scrollbar-width:thin;scroll-padding-inline-start:calc(var(--label) + var(--gutter))}
+#ch18-lab .ft-scroll:focus-visible{outline:1px solid var(--ice);outline-offset:-1px}
+#ch18-lab .ft-track{min-width:calc(var(--px) + var(--label) + 2 * var(--gutter))}
+#ch18-lab .ft-track .plotrow{padding:0 var(--gutter) 0 0;column-gap:var(--gutter)}
+#ch18-lab .ft-row{--laneH:33px}
+#ch18-lab .ft-label{position:sticky;left:0;z-index:10;display:flex;align-items:center;justify-content:space-between;align-self:stretch;gap:2px;background:var(--panel);padding-inline:11px 5px;border-right:1px solid var(--edge)}
+#ch18-lab .ft-player .laneName{flex:1}
+#ch18-lab .ft-add{font-size:18px;color:var(--ok);height:30px;width:25px;border-radius:5px}
+#ch18-lab .ft-add:hover{background:var(--raised)}
+#ch18-lab .selected .ft-label{background:color-mix(in srgb,var(--gold) 7%,var(--panel));box-shadow:inset 3px 0 var(--gold)}
+#ch18-lab .times .ft-label{background:var(--raised)}
+#ch18-lab .ft-chart .tick{white-space:nowrap;font-weight:500}
+#ch18-lab .ft-chart .ft-start{transform:translate(0,-50%)}
+#ch18-lab .ft-chart .ft-end{transform:translate(-100%,-50%);color:var(--ink);font-weight:650}
+#ch18-lab .ft-chart .ft-zero{color:var(--ink);font-weight:650}
+#ch18-lab .ft-chart .span.ft-pre{background:color-mix(in srgb,var(--dim) 5%,transparent)}
+#ch18-lab .ft-pull{position:absolute;inset-block:0;border-left:1px dashed var(--dim)}
+#ch18-lab .ft-chart .ft-phase{border-radius:3px;box-shadow:inset 0 -2px currentColor}
+#ch18-lab .ft-chart .ft-storm-bar{background:color-mix(in srgb,var(--ice) 26%,var(--panel));border-radius:3px}
+#ch18-lab .ft-smash{position:absolute;inset-block:5px;width:2px;background:var(--ice)}
+#ch18-lab .ft-storm-label{position:absolute;top:50%;transform:translate(calc(-100% - 5px),-50%);font-size:11px;color:var(--ice)}
+#ch18-lab .ft-tank{position:absolute;top:50%;transform:translateY(-50%);height:24px;color:var(--c);background:color-mix(in srgb,var(--c) 16%,var(--panel));border-left:2px solid var(--c);box-shadow:inset -1px 0 var(--panel);font-size:12px;overflow:hidden;white-space:nowrap}
+#ch18-lab .ft-tank:is(:hover,[aria-pressed=true]){background:color-mix(in srgb,var(--c) 32%,var(--panel))}
+#ch18-lab .ft-tank[aria-pressed=true],#ch18-lab .ft-finish[aria-pressed=true]{box-shadow:inset 0 0 0 1px currentColor}
+#ch18-lab .cb-open:has([aria-pressed=true]){border-color:var(--ice)}
+/* Keep the controls under their lane even when the clock scrolls horizontally. */
+#ch18-lab .ft-inline{position:sticky;left:0;width:100cqi;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:5px 11px;background:var(--bg);border-top:1px solid var(--edge);font-size:13px}
+#ch18-lab .ft-inline .sbtn{flex:none;width:34px}
+#ch18-lab .ft-actions{align-items:flex-start;padding-block:8px}
+#ch18-lab .ft-actions>.row{gap:5px}
+#ch18-lab .ft-action{padding:6px 9px;min-height:34px;border:1px solid var(--edge);border-radius:6px;background:var(--panel);font-size:12px;text-align:left}
+#ch18-lab .ft-action b{color:var(--evt)}
+#ch18-lab .ft-action:hover{border-color:var(--evt)}
+#ch18-lab .ft-cast{flex-wrap:wrap;justify-content:flex-start;gap:6px 14px;box-shadow:inset 3px 0 var(--ice)}
+#ch18-lab .ft-cast .ft-tools{margin-left:auto}
+#ch18-lab .ft-inline .timefield{gap:4px}
+#ch18-lab .ft-inline .timefield input{width:82px;font-size:16px;padding-inline:3px}
+#ch18-lab .ft-potion-edit{flex-wrap:wrap;padding-block:9px;gap:8px 13px;box-shadow:inset 3px 0 var(--ok);justify-content:flex-start}
+#ch18-lab .ft-potion-edit label,#ch18-lab .ft-dose-time{display:grid;gap:4px;min-width:0}
+#ch18-lab .ft-potion-edit .ft-item{flex:1 1 240px;padding-right:4px}
+#ch18-lab .ft-potion-edit .ft-tools{margin-left:auto}
+#ch18-lab .ft-potion-edit .ft-dose-detail{flex:1 0 100%;display:grid;gap:2px}
+#ch18-lab .ft-potion-edit .link{font-size:12px}
+#ch18-lab .ft-potion-edit .row.wrap{gap:18px}
+@container (max-width:670px){
+ #ch18-lab .ft-potion-edit .ft-item{flex-basis:100%;padding-right:74px}
+ #ch18-lab .ft-potion-edit .ft-tools{position:absolute;right:8px;top:23px}
+ #ch18-lab .ft-potion-edit .ft-item:only-of-type{padding-right:44px}
+ #ch18-lab .ft-potion-edit .ft-item:has(~.ft-tools button+button){padding-right:74px}
+}
+#ch18-lab .ft-cast .bad{flex-basis:100%}
+#ch18-lab .ft-anchor summary{cursor:pointer;line-height:1.4;padding:6px 0}
+#ch18-lab .ft-anchor summary:hover{color:var(--ice)}
+@container (max-width:610px){
+ #ch18-lab .ft-cast{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 10px}
+ #ch18-lab .ft-cast .ft-tools{grid-column:2;grid-row:1}
+ #ch18-lab .ft-cast .bad,#ch18-lab .ft-anchor[open]{grid-column:1/-1}
+}
+#ch18-lab .ft-player{--bar-h:17px}
+#ch18-lab .ft-player .ft-label{display:block}
+#ch18-lab .ft-person{display:flex;align-items:center;justify-content:space-between;gap:2px}
+#ch18-lab .ft-events,#ch18-lab .ft-person{position:relative;height:calc(var(--tracks) * var(--unit))}
+#ch18-lab .ft-periods,#ch18-lab .ft-period-key{position:relative;margin-bottom:5px}
+#ch18-lab .ft-period-key span,#ch18-lab .ft-periods{height:calc(var(--bar-h) * var(--rows,1))}
+#ch18-lab .ft-period-key span{display:flex;align-items:center;font-size:11px;font-weight:550;color:var(--dim)}
+#ch18-lab .ft-period{position:absolute;top:calc(var(--lane) * var(--bar-h));height:calc(var(--bar-h) - 2px);color:var(--tone);background:color-mix(in srgb,var(--tone) 17%,transparent);border-radius:3px;box-shadow:inset 2px 0 currentColor,inset -1px 0 currentColor;white-space:nowrap;overflow:hidden;font-weight:550;font-size:11px;line-height:calc(var(--bar-h) - 2px);text-indent:6px}
+#ch18-lab .ft-period.ft-cd{background:repeating-linear-gradient(115deg,color-mix(in srgb,var(--dim) 13%,transparent) 0 3px,color-mix(in srgb,var(--dim) 5%,transparent) 3px 6px)}
+#ch18-lab .ft-period.ft-chosen{outline:1px solid currentColor;outline-offset:-1px;font-weight:700}
+#ch18-lab .ft-period.ft-dragging{color:transparent;opacity:.7}
+#ch18-lab .ft-period{cursor:grab;touch-action:pan-y;user-select:none}
+#ch18-lab .ft-period:active{cursor:grabbing}
+#ch18-lab .ft-forecast{padding-block:9px;flex-wrap:wrap}
+#ch18-lab .ft-player .mark{width:30px;min-height:38px;user-select:none}
+#ch18-lab .ft-player .mark:focus-visible{z-index:6}
+#ch18-lab .ft-player :is(.ft-pot,.ft-wall){height:38px}
+#ch18-lab .ft-dose{display:flex;position:absolute;align-items:center;gap:6px;left:0;min-height:37px;text-align:left;border:1px solid color-mix(in srgb,var(--evt) 32%,var(--edge));background:color-mix(in srgb,var(--evt) 8%,var(--panel));padding:1px 6px 1px 2px;border-radius:7px;line-height:1.2}
+#ch18-lab .ft-back .ft-dose{flex-direction:row-reverse;left:auto;right:0;padding-inline:6px 2px;text-align:right}
+#ch18-lab .ft-dose .stone{flex:none}
+#ch18-lab .ft-dose b{display:block;font-weight:660;font-size:12px}
+#ch18-lab .ft-dose span span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:11px;font-weight:500;color:var(--ink);max-width:77px}
+#ch18-lab .mark:is(:hover,:focus-visible,[aria-pressed=true]) .ft-dose{border-color:var(--evt);background:var(--raised)}
+#ch18-lab .mark:is(.ft-warning,.ft-conflict) .ft-dose{border-style:dashed;border-color:var(--bad);color:var(--bad)}
+#ch18-lab .mark.ft-conflict .ft-dose{background:color-mix(in srgb,var(--bad) 16%,var(--panel))}
+#ch18-lab .ft-chart .trace-readout{text-align:left}
+#ch18-lab .ft-chart .key{padding-block:9px;gap:6px 13px}
+#ch18-lab .ft-skips{border-top:1px solid var(--edge);padding:12px;display:grid;gap:8px}
+#ch18-lab .ft-skips .row{gap:5px}
+#ch18-lab .ft-skipped{font-size:12px;color:var(--dim);background:var(--raised);border:1px solid var(--edge);border-radius:5px;padding:5px 7px;text-align:left}
+#ch18-lab .ft-skipped:is(:hover,[aria-pressed=true]){border-color:var(--gold);color:var(--gold)}
+#ch18-lab .ft-analysis{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1fr);gap:14px;min-width:0}
+#ch18-lab .ft-analysis .solo{order:0}
+#ch18-lab .cb-controls .cb-finish .field{width:65px;padding-inline:4px;min-height:34px;text-align:center;color:var(--ink)}
+#ch18-lab .cb-controls .cb-finish{flex-wrap:wrap}
+#ch18-lab .ft-chart+aside{scroll-margin-block:12px}
+@container (min-width:697px){
+ #ch18-lab .ft-chart+aside{position:sticky;top:10px;max-height:calc(100dvh - 20px);overflow-y:auto;scrollbar-width:thin}
+}
+#ch18-lab .ft-chart+aside .timefield input{flex:1}
+@container(max-width:696px){
+ #ch18-lab .ft-chart{--label:107px}
+ #ch18-lab .ft-label{padding-inline:7px 2px}
+ #ch18-lab .ft-chart .bossHp b{font-size:14px}
+ #ch18-lab .ft-chart .laneName{font-size:12px}
+ #ch18-lab .ft-chart .laneName svg{display:none}
+ #ch18-lab .ft-chart .head{padding:10px}
+}
+@media(pointer:coarse){
+ #ch18-lab .ft-chart{--unit:48px;--gutter:26px}
+ #ch18-lab .ft-chart .ft-row{--laneH:44px}
+ #ch18-lab .ft-chart .ft-tank{min-height:34px}
+ #ch18-lab .ft-chart .mark{min-height:44px}
+ #ch18-lab .ft-chart .ft-dose{left:7px}
+ #ch18-lab .ft-chart .ft-back .ft-dose{left:auto;right:7px}
+ #ch18-lab .ft-chart+aside .timefield input{font-size:16px}
+}
+
+/* Selection lives in a bottom editor on phones. Its contents can scroll
+   independently without inserting anything between player lanes. */
+#ch18-lab .ft-dock{
+ position:fixed;inset:auto 0 var(--keyboard,0px);z-index:45;
+ width:100%;max-width:640px;height:auto;max-height:none;margin:0 auto;
+ padding:0 0 env(safe-area-inset-bottom,0px);overflow:hidden;
+ border:1px solid var(--edge);border-bottom:0;border-radius:15px 15px 0 0;
+ background:var(--panel);color:var(--ink);box-shadow:0 -8px 26px #0004;
+ font-size:14px;line-height:1.4;text-align:left;
+ --editor-height:min(235px,36svh,calc(var(--visible,100dvh) - 82px))
+}
+#ch18-lab .ft-dock::backdrop{background:transparent;pointer-events:none}
+#ch18-lab .ft-dock-head{display:flex;align-items:center;gap:8px;padding:1px 8px 1px 14px;background:var(--raised);border-bottom:1px solid var(--edge)}
+#ch18-lab .ft-dock-head .ft-dock-player{font-size:16px;font-weight:650;letter-spacing:-.02em;min-height:44px}
+#ch18-lab .ft-dock-head span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--dim)}
+#ch18-lab .ft-dock-head .sbtn{width:44px;height:44px}
+#ch18-lab .ft-dock-body{max-height:var(--editor-height);overflow:auto;overscroll-behavior:contain;scrollbar-width:thin}
+#ch18-lab .ft-dock[data-kind=edit] .ft-dock-body{height:var(--editor-height)}
+#ch18-lab .ft-dock .ft-inline{position:static;width:100%;padding:10px 14px;border:0;background:none;box-shadow:none}
+#ch18-lab .ft-dock .ft-action{min-height:44px;font-size:13px}
+#ch18-lab .ft-dock .ft-window{padding-block:16px;font-size:15px}
+#ch18-lab .ft-dock :is(input,select).field{font-size:16px;min-height:44px}
+#ch18-lab .ft-dock .timefield{gap:5px}
+#ch18-lab .ft-dock .timefield button{width:44px;min-height:44px}
+#ch18-lab .ft-dock .timefield input{width:88px;flex:1}
+#ch18-lab .ft-dock :is(.ft-potion-edit,.ft-cast){
+ display:grid;grid-template-columns:minmax(0,1fr) minmax(105px,0.72fr);gap:7px 10px;align-items:center
+}
+#ch18-lab .ft-dock .ft-potion-edit .ft-item,
+#ch18-lab .ft-dock .ft-dose-detail,
+#ch18-lab .ft-dock .ft-potion-edit>.row,
+#ch18-lab .ft-dock .ft-cast>span{grid-column:1/-1;padding:0}
+#ch18-lab .ft-dock .ft-dose-time:not(:has(+label)){grid-column:1/-1}
+#ch18-lab .ft-dock .ft-potion-edit>.row{justify-content:space-between;gap:6px}
+#ch18-lab .ft-dock .ft-potion-edit .link{min-height:36px;font-size:13px}
+#ch18-lab .ft-dock .ft-dose-detail{line-height:1.3}
+#ch18-lab .ft-dock .ft-dose-detail .bad{display:block}
+#ch18-lab .ft-dock .ft-cast label,
+#ch18-lab .ft-dock .ft-dose-time+label{font-size:12px;min-width:0;color:var(--dim)}
+#ch18-lab .ft-dock aside.panel{border:0}
+#ch18-lab .ft-dock aside>.stack{gap:8px;padding:10px 14px}
+#ch18-lab .ft-dock aside .timefield{grid-row:2}
+#ch18-lab .ft-dock aside .apart:has(#cw-time){grid-row:1}
+#ch18-lab .ft-dock aside>.stack>*{min-width:0}
+#ch18-lab .ft-dock .field{scroll-margin-block:4px}
+#ch18-lab .ft-player[data-lane][style*="--period-rows"]{min-height:calc(var(--tracks) * var(--unit) + var(--period-rows) * var(--bar-h) + 6px)}
+@media(max-width:359px){
+ #ch18-lab .ft-dock :is(.ft-potion-edit,.ft-cast){gap:6px;padding-inline:10px}
+ #ch18-lab .ft-dock .timefield input{padding-inline:1px}
+}
+/* Keep the controls above the chart level when the first edit enables Resim. */
+@container (max-width:696px){
+ #ch18-lab .window:has(.ft-chart) #cw-status>.apart{display:grid;grid-template-columns:minmax(0,1fr);gap:1px}
+ #ch18-lab .window:has(.ft-chart) #cw-status>.apart>:first-child{min-height:44px}
+ #ch18-lab .window:has(.ft-chart) #cw-status>.apart>.row{justify-content:space-between;gap:2px 8px}
+ #ch18-lab .window:has(.ft-chart) #cw-status .field{font-size:16px}
+ #ch18-lab .window:has(.ft-chart) #cw-bar{min-height:63px}
+ #ch18-lab .ft-player .mark{touch-action:pan-y}
+ #ch18-lab .ft-forecast{min-height:54px}
+}
+#ch18-lab .ft-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}

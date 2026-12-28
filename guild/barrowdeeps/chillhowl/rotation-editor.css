@@ -1,0 +1,22 @@
+#ch18-lab .apl-editor{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;min-width:0}
+#ch18-lab .apl-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,195px),1fr));gap:8px 14px}
+#ch18-lab .apl-fields label{display:grid;gap:5px;color:var(--dim);font-size:12px;font-weight:550;min-width:0}
+#ch18-lab .apl-fields select{color:var(--ink);text-overflow:ellipsis}
+#ch18-lab .apl-fields select:disabled{color:var(--mut);cursor:default}
+#ch18-lab .apl-editor .apart{margin-top:6px}
+#ch18-lab .apl-list{margin:0;padding:0;list-style:none;background:var(--raised);border:1px solid var(--edge);border-radius:8px}
+#ch18-lab .apl-list li{display:grid;grid-template-columns:20px minmax(0,1fr) auto auto;gap:4px;align-items:center;padding:3px 7px}
+#ch18-lab .apl-list li+li{border-top:1px solid var(--edge)}
+#ch18-lab .apl-rank{font-size:12px;text-align:center;color:var(--mut)}
+#ch18-lab .apl-list label{display:flex;min-width:0;align-items:center;gap:9px;font-size:14px;cursor:pointer;min-height:33px}
+#ch18-lab .apl-list label:has(:disabled){cursor:default}
+#ch18-lab .apl-list input{width:16px;height:16px;accent-color:var(--ice);flex:none}
+#ch18-lab .apl-list small{display:block;font-size:12px;color:var(--dim)}
+#ch18-lab .apl-list .apl-off label{color:var(--mut)}
+#ch18-lab .apl-list .sbtn:enabled:hover{background:var(--panel);color:var(--ice)}
+#ch18-lab .apl-list .sbtn:disabled{opacity:.28}
+@media(pointer:coarse){
+ #ch18-lab .apl-fields select{min-height:44px;font-size:16px}
+ #ch18-lab .apl-list :is(.sbtn,label){min-height:42px}
+ #ch18-lab .apl-list .sbtn{min-width:38px}
+}
