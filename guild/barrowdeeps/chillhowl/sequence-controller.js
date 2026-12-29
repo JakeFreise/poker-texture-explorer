@@ -1,4 +1,4 @@
-import {createValues} from './consume-values.js?v=32';
+import {createValues} from './consume-values.js?v=35';
 import {candidates,sequenceComparisons} from './sequence-plans.js?v=32';
 import {rankSequences} from './sequence-ranking.js?v=15';
 import {validateSequence} from './studio-potions.js?v=32';
@@ -20,7 +20,7 @@ function makeScreenWorker(){
   return new Promise((resolve,reject)=>{
    const init=!worker;
    if(init){
-    const w=new Worker(new URL('./sequence-screen-worker.js?v=32',import.meta.url),{type:'module',credentials:'same-origin'});
+    const w=new Worker(new URL('./sequence-screen-worker.js?v=35',import.meta.url),{type:'module',credentials:'same-origin'});
     worker=w;
     w.onmessage=({data})=>{
      if(w!==worker||!pending||data.id!==pending.id)return;

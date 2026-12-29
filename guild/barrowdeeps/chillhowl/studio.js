@@ -2,7 +2,7 @@ import {fightBounds as limits,fightChart,phaseAt,tankWindows,timelinePoint,potio
 import {updateTimeline} from './timeline-dom.js?v=34';
 import {plannedPotions} from './potion-windows.js?v=32';
 import {parseTime,timeInput} from './fight-time.js?v=28';
-import {coldView} from './cold-view.js?v=32';
+import {coldView} from './cold-view.js?v=35';
 import {meanStacks,swapExample} from './cold-comparison.js?v=28';
 import {combatAssignments,combatBuild,combatMetrics,roleSwitch} from './combat-view.js?v=32';
 import {newCombat,editPickup,tankers,tankRules,gearContext,finishDuration} from './combat-plan.js?v=28';
@@ -13,11 +13,11 @@ import {talentString} from './talents.js?v=21';
 import {raidWorkspace,profileShell,personalBuffs} from './raid-workspace.js?v=32';
 import {timelineEditor} from './studio-timer-view.js?v=32';
 import {healerPanel,healerSummary,healerAction} from './healer-armory.js?v=32';
-import {combatSummary} from './survival-view.js?v=32';
-import {createOptimizer} from './sequence-controller.js?v=32';
+import {combatSummary} from './survival-view.js?v=35';
+import {createOptimizer} from './sequence-controller.js?v=35';
 import {sequenceView} from './sequence-view.js?v=32';
 import {tierOf,tierChoices} from './studio-tiers.js?v=22';
-import {valueController} from './studio-grid-values.js?v=32';
+import {valueController} from './studio-grid-values.js?v=35';
 import {editSequence,patchEvent,doseRows,addTimelineDose,potionMoveError} from './studio-potions.js?v=32';
 import {shoppingDialog} from './studio-shopping-view.js?v=32';
 import {autoCount} from './studio-shopping.js?v=32';
@@ -25,17 +25,18 @@ import {insertDialog,insertionPreview} from './studio-potion-view.js?v=32';
 import {previewInsertion} from './potion-order.js?v=32';
 import {recoveryInfo} from './studio-runes.js?v=22';
 import {isTimed,selectTimed,timelinePlans,timerAction,useTimes,inlineTiming,recoveryMode,packSlots,meleeKeys} from './studio-timers.js?v=32';
-import {consumeView,consumeState,consumeBody,cellOptions,updateConsumes,doseMetric,refreshGrid,quickWeapon} from './studio-consume-view.js?v=32';
+import {consumeView,consumeState,consumeBody,cellOptions,updateConsumes,doseMetric,refreshGrid,quickWeapon} from './studio-consume-view.js?v=35';
 import {loadout,setTier,packOnly} from './studio-consumes.js?v=32';
 import {defaultBlessings} from './studio-buffs.js';
 import {defaultCamp,campLimit,campConflict,blessings} from './studio-coverage.js?v=21';
 import {supportView} from './studio-support.js?v=32';
 import {partyPreview} from './studio-parties.js?v=32';
 import {partyDialog} from './studio-group-view.js?v=32';
-import {survivalView,survivalAction,survivalSnapshot,resetSurvival,openHealing,openHealth,activeHitSample,syncHash as syncSurvivalHash} from './survival-view.js?v=32';
-import {studioPlan,studioForecast,studioJobs,tankJobs} from './studio-model.js?v=32';
+import {survivalView,survivalAction,survivalSnapshot,resetSurvival,openHealing,openHealth,activeHitSample,syncHash as syncSurvivalHash} from './survival-view.js?v=35';
+import {studioPlan,studioForecast,studioJobs,tankJobs} from './studio-model.js?v=35';
 import {gearPanel,defaultGear,handleGear} from './studio-gear.js?v=28';
-import {createRunner} from './studio-runner.js?v=32';
+import {createReplay} from './raid-replay.js?v=35';
+import {createRunner} from './studio-runner.js?v=35';
 import {P,defs,potions,potionIDs,potionEventId,anchorLabels,buildInput,mapEvents,hpAt,secondsOfWall,cleanDraft} from './studio-events.js?v=32';
 import {recent,observations} from './squalls.js?v=19';
 import {version} from './sim-input.js?v=21';
@@ -71,6 +72,7 @@ const btn=(act,label,css='btn',attr='')=>'<button type="button" data-act="'+act+
 const toggle=(act,label,on,css='')=>btn(act,label,css,'aria-pressed="'+on+'"');
 const close=()=>btn('close',icon('x',18),'sbtn','aria-label="Close panel"');
 const select=(id,arr,val)=>'<span class="select"><select class="field" data-field="'+id+'">'+arr.map(([k,l])=>'<option value="'+k+'" '+(String(k)===String(val)?'selected':'')+'>'+l+'</option>').join('')+'</select>'+icon('down',14)+'</span>';
+const replay=createReplay({q,P,col,esc,num,btn,close});
 let plan=initial(),ui={sheet:'buffs',role:'dps',combatError:'',view:globalThis.location?.hash==='#timeline'?'timeline':['#survival','#healing'].includes(globalThis.location?.hash)?'survival':'raid',who:1,focus:1,tab:'job',scale:1,co:consumeState(),overlay:['#consumables','#potions','#sequences'].includes(globalThis.location?.hash)?'consumes':globalThis.location?.hash==='#buffs'?'support':'',scope:-1,confirmed:[]};
 const showSequences=globalThis.location?.hash==='#sequences';
 ui.track={kind:'overview'};
@@ -151,6 +153,7 @@ function activeRole(i){
  return plan.combat?.builds[i]?.tank?ui.role:'dps';
 }
 function activeResult(i){
+ if(individual?.slot===i&&individual.role===activeRole(i)&&individual.draft===JSON.stringify(plan))return individual.result;
  return activeRole(i)==='tank'?results[i]?.tank:results[i];
 }
 function buildPanel(i){
@@ -655,6 +658,7 @@ function renderRegion(selector,html){
 function render(preserveTiming=false){
  const mobile=mobileTimeline();
  if(!mobile)mobileRows=undefined;
+ if(ui.overlay!=='replay')replay.stop();
  const m=model(plan),raid=ui.view==='raid',groups=ui.overlay==='support';
  syncRunState(m);
  const home=raid&&(!ui.overlay||ui.overlay==='consumes'&&['static','timing'].includes(ui.sheet));
@@ -688,7 +692,8 @@ function render(preserveTiming=false){
   // The top layer keeps the dock fixed even inside a CSS container.
   if(dock?.showPopover&&!dock.matches(':popover-open'))dock.showPopover();
   if(dock)positionDock();
- }else if(!groups||board!==lastBoard)main.innerHTML=home||groups?board:consumes?grid:ui.overlay==='rotation'?rotationView(m):ui.overlay==='guide'?guide(m):ui.overlay==='compare'?compare(m):ui.overlay==='strategy'?strategy(m):ui.view==='survival'?survivalView(m,results,plan,ui.needsResim?completed:null):isProfile()?profile(m):timeline(m);
+ }else if(ui.overlay==='replay')main.innerHTML=replay.view();
+ else if(!groups||board!==lastBoard)main.innerHTML=home||groups?board:consumes?grid:ui.overlay==='rotation'?rotationView(m):ui.overlay==='guide'?guide(m):ui.overlay==='compare'?compare(m):ui.overlay==='strategy'?strategy(m):ui.view==='survival'?survivalView(m,results,plan,ui.needsResim?completed:null):isProfile()?profile(m):timeline(m);
  lastBoard=board;
  for(const s of opened)if(q(s))q(s).open=true;
  comparisons.start(plan,m,ui);
@@ -890,6 +895,15 @@ root.addEventListener('click',ev=>{
  if(draggedMarker===b&&ev.detail>0){draggedMarker=null;return}
  ui.potionError=null;
  const act=b.dataset.act,[a,k]=act.split(':'),i=+k,m=model(plan);
+ if(a==='replay'){replay.act(k);return}
+ if(a==='fightLog'&&results.raidByTank&&!busy&&!ui.needsResim){
+  replay.open(results.raidByTank,k==null?null:i);
+  ui.returnFromLog=ui.overlay;ui.overlay='replay';
+  render();jumpTo('.jr');return;
+ }
+ if(a==='close'&&ui.overlay==='replay'){
+  ui.overlay=ui.returnFromLog??'';render();return;
+ }
  if(a==='tankWindow'||a==='lane'||a==='trackClose'){
   const prior=ui.track?.kind==='tank'?'tankWindow:'+ui.track.index:'lane:'+ui.who;
   const scope=b.closest?.('.cb-open')?'.cb-open':'.ft-chart';
@@ -1190,6 +1204,7 @@ root.addEventListener('focusout',ev=>{
  if(ev.target.dataset?.coEvent!=null||ev.target.dataset?.coWeapon)setTimeout(refreshValues,0);
 });
 root.addEventListener('change',ev=>{
+ if(ev.target.dataset?.replay){replay.change(ev.target.dataset.replay,ev.target.value);return}
  ui.potionError=null;
  if(ev.target.dataset?.packed){
   for(const key of ev.target.dataset.packed.split(' ')){
@@ -1457,9 +1472,9 @@ root.addEventListener('keydown',e=>{
  }
 });
 
-// The raid model responds immediately. Only replace the six sim means as a set,
-// so a busy or failed worker cannot mix several builds into a single result.
+// Only replace the complete set of joint samples and benchmarks together.
 let results=[],catalog=null,busy=false,problem='',progress='',saved=true;
+let individual=null;
 let cached=null,baseline=null,completed=null,requested=null,generation=0;
 const draftKey='chillhowl.studio.v1';
 function model(p){
@@ -1525,8 +1540,8 @@ function renderBar(m){
  const pending=ui.needsResim&&!busy;
  const last=completed?.m??m;
  const stat=(k,v,c='')=>'<span class="fig '+c+'"><span class="tiny">'+k+'</span><b>'+v+'</b></span>';
- const metrics=stat('Raid DPS',num(last.total))+'<i class="sep"></i>'+
-  stat(ui.view==='survival'?'DPS kill pace':'Kill pace',fmt(last.raw.kill))+'<i class="sep substat"></i>'+
+ const metrics=stat('Raid DPS',completed?num(last.total):'—')+'<i class="sep"></i>'+
+  stat(ui.view==='survival'?'DPS kill pace':'Kill pace',completed?fmt(last.raw.kill):'—')+'<i class="sep substat"></i>'+
   stat(m.assignments?'Last tank':'Final pickup',m.assignments?P[m.assignments.at(-1).i].name:fmt(m.swap),'extra')+'<i class="sep substat"></i>'+
   stat('Tank time',m.assignments?num(m.assignments.at(-1).end-m.assignments.at(-1).at)+'s':m.swap==null?'—':(m.kill-m.swap)+'s','substat');
  renderRegion('#cw-bar',(pending?btn('resim',metrics,'cw-metrics','title="Resim this draft"'):metrics+'<span class="grow"></span>')+
@@ -1535,7 +1550,8 @@ function renderBar(m){
  const tools='<div class="row"><label class="row">Iterations '+select('samples',[100,500,2000].map(n=>[n,num(n)]),plan.samples)+'</label>'+
   btn('compare','Compare runs '+icon('arrow',14),'link')+'</div>';
  const message=problem?esc(problem):'Changes pending';
- const detail=!results.length?'Saved reference estimates':busy||pending?'Showing previous sim results':m.jobs.length+' attackers · '+(m.assignments?'3 tank sets · ':'')+recent.length+' logged kills';
+ const detail=!results.length?'Draft estimates only':busy||pending?'Showing previous sim results':m.jobs.length+' attackers · '+
+  (m.raidReference?(ui.overlay==='replay'?'Shared raid':btn('fightLog','Shared raid · Fight log','link jr-open')):'Individual estimates')+' · '+recent.length+' logged kills';
  const status=pending?
   btn('resim','<span id="cw-progress">'+icon('loop',15)+(problem?'Retry sim':'Resim')+'</span><span>'+message+'</span><span class="cw-prior">'+detail+'</span>'+icon('arrow',14),'cw-resim'):
   '<div class="row wrap"><div id="cw-progress">'+(busy?'<span class="ice">'+esc(progress)+'</span>':'<span class="success">'+icon('check',15)+' WoWSims Forever</span>')+'</div><span class="muted">'+detail+'</span></div>';
@@ -1544,7 +1560,7 @@ function renderBar(m){
 const runner=createRunner({
  catalog(items){catalog=items},
  progress(done,total,slot,role){
-  progress='Running '+P[slot].name+(role==='tank'?' · Tank set':role==='dps'?' · DPS set':'')+' · '+(done+1)+' of '+total;
+  progress=(role==='raid'?'Shared raid · '+P[slot].name+' tanking':'Running '+P[slot].name+(role==='tank'?' · Tank set':role==='dps'?' · DPS set':''))+' · '+(done+1)+' of '+total;
   q('#cw-progress').textContent=progress;
  }
 });
@@ -1552,18 +1568,30 @@ const runner=createRunner({
 // reuses unchanged jobs and keeps the current editor open.
 async function run(scope){
  if(busy)return;
+ if(ui.overlay==='replay'){replay.stop();ui.overlay='compare'}
  const token=++generation;
  requested={m:model(plan),local:activeHitSample()};
- busy=true;problem='';progress='Starting WoWSims…';
+ busy=true;problem='';progress=scope>=0&&scope!=null&&scope<6?'Simulating '+P[scope].name+' individually…':'Starting WoWSims…';
  const before={view:ui.view,who:ui.who,overlay:ui.overlay,tab:ui.tab,focus:ui.focus,track:ui.track};
  render(true);
  try{
-  const current=await runner.run(studioPlan(buildInput(plan)),scope);
-  if(token!==generation||!matches(requested,model(plan)))return;
-  results=current;
-  const m=model(plan);
-  completed={m,plan:structuredClone(plan),local:activeHitSample(),results};
-  baseline??=withTotals(m);
+  if(plan.combat&&scope!=null&&scope>=0&&scope<6){
+   const role=activeRole(scope),draft=requested.m;
+   const job=role==='tank'?draft.tankJobs[scope]:draft.jobs.find(j=>j.slot===scope);
+   const result=await runner.player(job);
+   if(token!==generation||!matches(requested,model(plan)))return;
+   individual={draft:draft.draftKey,slot:scope,role,result};
+  }else{
+   const current=await runner.run(studioPlan(buildInput(plan)),scope,{shared:true});
+   if(token!==generation||!matches(requested,model(plan)))return;
+   const previous=results;
+   results=current;
+   let m;
+   try{m=model(plan)}catch(error){results=previous;throw error}
+   individual=null;
+   completed={m,plan:structuredClone(plan),local:activeHitSample(),results};
+   baseline??=withTotals(m);
+  }
   if(scope!==null&&ui.view!=='survival'&&ui.overlay!=='consumes'&&ui.overlay!=='support'&&Object.entries(before).every(([k,v])=>v===ui[k])){
    if(ui.view==='armory'&&scope===ui.who&&!ui.overlay){
     ui.tab='result';pageHash('#player/'+P[ui.who].name.toLowerCase()+'/result');
@@ -1618,8 +1646,10 @@ function summary(i,m){
   const name=({8956:'Oil',12450:'Flurry',13456:'Frost',13444:'Mana',13442:'Rage',250955:'Beast'})[id]??potions[potionIDs.indexOf(+id)]??('Item '+id);
   return name+' '+(r?.casts[id]??0).toFixed(1)+' / '+times.length;
  });
- return '<div class="stack"><div class="apart"><span class="tiny">Stationary DPS</span><b>'+num(r?.dps??profile.sim)+(r?' ± '+Math.ceil(1.96*r.sd/Math.sqrt(r.n)):' · Saved')+'</b></div>'+
- '<div class="apart"><span class="tiny">Chillhowl DPS</span><b class="ice">'+num(m.rates[i])+'</b></div>'+
+ return '<div class="stack"><div class="apart"><span class="tiny">Solo reference DPS</span><b>'+num(r?.dps??profile.sim)+(r?' ± '+Math.ceil(1.96*r.sd/Math.sqrt(r.n)):' · Saved')+'</b></div>'+
+ (ui.needsResim?'<p class="tiny">Resim the raid to update shared effects and Chillhowl DPS.</p>':
+  (m.raidReference?'<div class="apart"><span class="tiny">Shared raid DPS · before mapping</span><b>'+num(m.raidReference.dps[i])+'</b></div>'+btn('fightLog:'+i,'Inspect shared casts &amp; procs','link'):'')+
+  '<div class="apart"><span class="tiny">Chillhowl DPS</span><b class="ice">'+num(m.rates[i])+'</b></div>')+
  (m.assignments&&r?'<div class="apart tiny"><span>'+ (activeRole(i)==='tank'?'Tank':'DPS')+' benchmark</span><b>'+num(r.tps)+' TPS · '+num(r.meleeDtps)+' melee DTPS</b></div>':'')+
  '<div class="tiny">'+evidence+'</div><details><summary>WoWSims inputs</summary><div class="tiny">'+
  esc(talentSummary(i,plan))+' · 240s · Level 63 Beast<br>Priest buffs · '+([support.raidBuffs.powerWordFortitude?'Fortitude':'',support.raidBuffs.prayerOfSpirit?'Prayer of Spirit':''].filter(Boolean).join(', ')||'None')+
@@ -1632,7 +1662,7 @@ function breakdown(i,m){
  if(i===6)return list(first(m,i).filter(e=>e.kind==='heal'));
  const r=activeResult(i);
  if(!r)return '<div class="tiny">Ability totals appear after a completed WoWSims run.</div>';
- return '<div><div class="mini">Ability damage</div><div class="tiny">Stationary reference · '+r.n+' iterations</div>'+
+ return '<div><div class="mini">Ability damage</div><div class="tiny">Solo reference · '+r.n+' iterations</div>'+
  '<div class="diff tiny"><span>Ability</span><span>Casts</span><span>DPS</span></div>'+
  r.actions.map(a=>'<div class="diff"><span>'+esc(a.name)+'</span><span>'+a.casts.toFixed(1)+'</span><b>'+a.dps.toFixed(1)+'</b></div>').join('')+'</div>';
 }
@@ -1653,16 +1683,19 @@ function compare(m){
   if(base)base.push(order(baseline),baseline.combatTotals?baseline.combatTotals.losses+' / 100':'—');
  }
  const row=(a,b,c)=>'<div class="diff"><span>'+a+'</span><span>'+b+'</span><b>'+c+'</b></div>';
- let s='<section class="panel solo compare"><div class="apart"><h2>Run comparison</h2>'+close()+'</div><div class="two"><div>'+
+ const joint=m.raidReference&&!m.raidReference.missingTanks.length;
+ let s='<section class="panel solo compare"><div class="apart"><h2>Run comparison</h2>'+close()+'</div>'+
+ (joint&&!busy&&!ui.needsResim?'<div class="jr-callout"><div><b>Shared raid · '+num(m.raidReference.total)+' DPS</b><p class="tiny">Before fight mapping · '+plan.samples+' pulls per tank setup</p></div>'+btn('fightLog',icon('play',14)+'Replay fight log','btn gold')+'</div>':'')+
+ '<div class="two"><div>'+
  row('Encounter','Baseline',ui.needsResim?'Draft':'Current')+names.map((name,j)=>row(name,base?.[j]??'—','<span class="'+(base&&base[j]!==current[j]?'ice':'')+'">'+current[j]+'</span>')).join('')+
  '<p class="tiny explanation">The first complete run in this tab sets the baseline. Wall counts Theythem’s melee seconds under Shield Wall. Stacks follow the sampled Bitter Cold applications. Shield time is relative to Bongclam’s pickup.</p></div><div>'+
- row('Player',m.assignments?'DPS set':'WoWSims','Chillhowl')+m.jobs.map(({slot:i})=>{
+ row('Player',joint?'Shared DPS':m.assignments?'DPS set':'WoWSims','Chillhowl')+m.jobs.map(({slot:i})=>{
  const delta=baseline?Math.round(m.rates[i])-Math.round(baseline.rates[i]):0;
- return row(btn('result:'+i,P[i].name,'link','style="color:'+col(i)+'"'),num(m.raw.fit.profiles[i].sim),num(m.rates[i])+
+ return row(btn('result:'+i,P[i].name,'link','style="color:'+col(i)+'"'),num(joint?m.raidReference.dps[i]:m.raw.fit.profiles[i].sim),num(m.rates[i])+
  (delta?' <small class="'+(delta>0?'success':'bad')+'">'+(delta>0?'+':'')+delta+'</small>':''));
- }).join('')+'<p class="tiny explanation">DPS changes are relative to baseline. Select a player for casts and damage from the stationary run.</p></div></div>';
+ }).join('')+'<p class="tiny explanation">DPS changes are relative to baseline. Select a player for their individual benchmark.</p></div></div>';
  if(m.assignments)s+=tankStats(m,true);
- s+='<div class="note">WoWSims runs a 240s reference fight per '+(m.assignments?'combat setup':'attacker')+'. The forecast combines these means with '+recent.length+' logged kills and '+observations().length+' player performances, accounting for Squalls, tank swaps and Execute. '+(m.assignments?'Threat checks report the lead at the selected delay.':'Threat is a planned delay.')+' See Survival for tank HP, healing, mitigation and modeled wipes.</div>';
+ s+='<div class="note">'+(joint?'WoWSims runs the six attackers together for 240s per tank setup. Battle Shout, Sunder Armor and Gift of Arthas come from casts and procs. Totems, prayers and paladin support use configured buffs. Tank swaps switch the whole raid’s measured rates, weighted by time on each tank. Proc state does not carry across setups.':'This estimate uses individual WoWSims references.')+' The forecast combines these means with '+recent.length+' logged kills and '+observations().length+' player performances, accounting for Squalls, tank swaps and Execute. '+(m.assignments?'Threat checks report the lead at the selected delay.':'Threat is a planned delay.')+' See Survival for tank HP, healing, mitigation and modeled wipes.</div>';
  return s+'<div class="apart wrap"><div class="row wrap tiny"><a href="https://www.wowsims.com/forever/" target="_blank" rel="noreferrer">WoWSims '+esc(version)+'</a><a href="https://github.com/wowsims/forever" target="_blank" rel="noreferrer">Source</a><a href="./wow/licenses.txt">Licenses</a></div>'+
  btn('pin',icon('check')+'Set current as baseline','btn',busy||ui.needsResim||!results.length?'disabled':'')+'</div></section>';
 }
@@ -1674,6 +1707,7 @@ function gearEvent(ev){
  });
 }
 root.addEventListener('input',ev=>{
+ if(ev.target.dataset?.replay==='seek'){replay.change('seek',ev.target.value);return}
  if(ev.target.validity?.customError)ev.target.setCustomValidity('');
  if(ev.target.id==='pi-at'){previewDose();return}
  if(isProfile()&&ui.who===6&&healerAction(ev.target,ev.type,plan,finish))return;

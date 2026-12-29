@@ -1,7 +1,7 @@
 import {coldEvidence} from './cold-data.js?v=20';
 import {compareCold,meanStacks,swapExample} from './cold-comparison.js?v=28';
 import {exposureBatch,raidHealth} from './survival.js?v=32';
-import {studioPlan,studioForecast,studioJobs} from './studio-model.js?v=32';
+import {studioPlan,studioForecast,studioJobs} from './studio-model.js?v=35';
 import {buildInput,mapEvents,P} from './studio-events.js?v=32';
 import {tankers} from './combat-plan.js?v=28';
 

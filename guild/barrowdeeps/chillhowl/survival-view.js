@@ -1,4 +1,4 @@
-import {coldNotes} from './cold-view.js?v=32';
+import {coldNotes} from './cold-view.js?v=35';
 import {stacksAt} from './bitter-cold.js?v=20';
 import {damageBasis,damageFactor,roleHp} from './combat-damage.js?v=19';
 import {hpPath,hpAtTime} from './health-view.js';

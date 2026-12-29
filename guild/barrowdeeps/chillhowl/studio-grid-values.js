@@ -2,8 +2,8 @@
 // Look up the stored pairs in short batches before spending worker time on
 // changed builds. An opened cell takes priority after the current comparison.
 import {editingPotions} from './studio-timers.js?v=32';
-import {createValues,rankValues} from './consume-values.js?v=32';
-import {compareDose,compareSlot,doseKey} from './studio-values.js?v=32';
+import {createValues,rankValues} from './consume-values.js?v=35';
+import {compareDose,compareSlot,doseKey} from './studio-values.js?v=35';
 import {slots} from './studio-consumes.js?v=32';
 import {manaPicks} from './studio-mana-picks.js?v=32';
 import {doseRows} from './studio-potions.js?v=32';

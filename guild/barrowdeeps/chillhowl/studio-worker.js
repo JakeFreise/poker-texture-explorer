@@ -2,6 +2,8 @@
 import './wow/wasm_exec.js';
 import {buildDatabase} from './db.js?v=1';
 import {iterations,requestFor,runOne} from './sim-input.js?v=21';
+import {raidRequest} from './raid-input.js?v=35';
+import {raidEvents,raidHits} from './raid-events.js?v=35';
 
 async function read(name){
  const url=new URL('./wow/'+name,import.meta.url);
@@ -33,10 +35,10 @@ const effects={
  27655:'Flame Lash',439440:'Windfury Weapon',1291099:'Adaptive Combat Assistant',
  1300240:'Cloud of Chained Essence'
 };
-function breakdown(db,out){
+function breakdown(db,out,player=out.raidMetrics.parties[0].players[0]){
  const rows=new Map();
  const boss=out.encounterMetrics.targets[0].unitIndex;
- for(const {id,targets} of out.raidMetrics.parties[0].players[0].actions){
+ for(const {id,targets} of player.actions){
   // Some items also inflict damage on their user, which is not boss DPS.
   const target=targets.find(t=>t.unitIndex===boss);
   if(!(target?.damage>0))continue;
@@ -55,6 +57,35 @@ function breakdown(db,out){
   row.casts+=target.casts/out.iterationsDone;
  }
  return [...rows.values()].sort((a,b)=>b.dps-a.dps||a.name.localeCompare(b.name));
+}
+
+// One engine invocation per tank setup. The six actors share the target's
+// aura state, clock and RNG. Read costs and damage from this same run.
+function sharedRaid(db,job){
+ const {request,slots}=raidRequest(db,job.shared,buildDatabase,{samples:job.samples});
+ request.simOptions.debugFirstIteration=true;
+ const out=JSON.parse(self.raidSimJson(JSON.stringify(request))||'null');
+ if(out?.error)throw Error((out.error.message||'WoWSims rejected the raid.').split('\n')[0].slice(0,165));
+ const duration=out?.avgIterationDuration,raid=out?.raidMetrics;
+ if(!raid||out.iterationsDone!==job.samples||duration!==request.encounter.duration)
+  throw Error('WoWSims did not finish the shared encounter.');
+ const events=raidEvents(db,out.logs,slots,duration).concat(raidHits(db,out.logs,slots,duration)).sort((a,b)=>a.t-b.t);
+ if(!events.length)throw Error('WoWSims did not return a shared combat log.');
+ const labels=new Map(events.filter(e=>e.spellId).map(e=>[e.spellId,e.name]));
+ const auras=unit=>(unit.auras??[]).filter(a=>a.id?.spellId&&a.uptimeSecondsAvg>0).map(a=>({
+  id:a.id.spellId,name:labels.get(a.id.spellId)??db.spellIcons.find(s=>s.id===a.id.spellId)?.name??'Spell #'+a.id.spellId,
+  uptime:a.uptimeSecondsAvg,procs:a.procsAvg
+ })).sort((a,b)=>b.uptime-a.uptime);
+ const players=[];
+ for(const [group,party] of slots.entries())for(const [index,slot] of party.entries()){
+  const p=raid.parties[group]?.players?.[index];
+  if(!p||p.name!==request.raid.parties[group].players[index].name)
+   throw Error('Unexpected player order in the shared encounter.');
+  players[slot]={slot,group:group+1,dps:p.dps.avg,sd:p.dps.stdev,tps:p.threat.avg,
+   actions:breakdown(db,out,p),auras:auras(p)};
+ }
+ return {players,duration,events,tank:job.tank,n:out.iterationsDone,dps:raid.dps.avg,
+  sd:raid.dps.stdev,bossAuras:auras(out.encounterMetrics.targets[0])};
 }
 
 // Cast starts in the first stationary iteration. An APL priority identifies
@@ -156,6 +187,10 @@ self.onmessage=async({data:{job,id,measure:comparison}})=>{
  const db=await runtime;
  if(!db)return;
  try{
+  if(job.shared){
+   self.postMessage({id,result:sharedRaid(db,job)});
+   return;
+  }
   if(comparison){
    self.postMessage({id,result:measure(db,job)});
    return;

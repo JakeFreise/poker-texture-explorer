@@ -1,4 +1,4 @@
-import {combatForecast} from './combat-clock.js?v=32';
+import {combatForecast} from './combat-clock.js?v=35';
 import {tankers,starterTank,defaultRotation,cleanCombat} from './combat-plan.js?v=28';
 import {applyUseTimes} from './studio-use-times.js?v=15';
 import {applySequence,scheduleSequence,legacy} from './studio-potions.js?v=32';
@@ -238,6 +238,8 @@ function lastPickup(p, notes) {
 
 export function studioForecast(plan, results = []) {
   if(plan.combat){
+    // Keep paired mitigation and shield checks on the individual references.
+    // The clock reads results.raidByTank separately for damage and threat.
     const perTank=key=>Object.fromEntries(tankers.map(i=>[i,results[i]?.[key]??null]));
     const combatResults=perTank('tank'),tankReference=perTank('reference');
     const forecast=combatForecast(plan,results,combatResults);

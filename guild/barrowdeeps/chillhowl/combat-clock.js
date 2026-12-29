@@ -1,6 +1,6 @@
-// Studio role changes use independent stationary WoWSims runs. The empirical
-// curves describe encounter uptime. Changing roles selects a different mean
-// before applying those curves, without the legacy OT / Ret damage penalties.
+// A shared reference represents all attackers with one tank holding the boss.
+// Switching tank selects a new set of means for everyone before the empirical
+// curves describe encounter uptime. Independent runs remain available alone.
 import {profile,sum} from './calibrate.js?v=19';
 import {movementPhase} from './squalls.js?v=19';
 import {cell} from './temporal.js?v=19';
@@ -8,7 +8,7 @@ import {raidActions,raidWindows} from './raid-cues.js?v=19';
 import {pickupAt} from './tank-plan.js?v=19';
 import {spellKey} from './encounter.js?v=3';
 import {maxTime} from './projection.js?v=19';
-import {finishDuration,validTaunts} from './combat-plan.js?v=28';
+import {finishDuration,tankers,validTaunts} from './combat-plan.js?v=28';
 import {burnTime} from './studio-potions.js?v=32';
 
 const warrior=i=>i>=0&&i<3;
@@ -53,9 +53,54 @@ function benchmarks(plan,results,combatResults){
  });
 }
 
+// Never patch a partial shared run with individual numbers. A pending edit may
+// introduce a new tank, in which case that entire window uses the solo runs.
+function attackGroups(plan,results,combatResults){
+ const groups={},shared=results?.raidByTank;
+ const slots=plan.members.slice(0,-1); // Ronnie uses the healing replay.
+ if(shared!=null){
+  if(!Object.keys(shared).length)throw Error('Missing shared WoWSims results.');
+  for(const [key,run] of Object.entries(shared)){
+   const team=run?.players;
+   const invalid=(_,i)=>{
+    const p=team[i];
+    return !p||p.error||(p.slot!=null&&p.slot!==i)||!Number.isFinite(p.dps)||p.dps<=0||!Number.isFinite(p.tps);
+   };
+   if(!tankers.some(i=>String(i)===key)||run?.error||(run?.tank!=null&&run.tank!==Number(key))||
+      !Array.isArray(team)||team.length!==slots.length||slots.some(invalid))
+    throw Error('Incomplete shared WoWSims result. Resim the raid.');
+  }
+ }
+ for(const tank of tankers){
+  groups[tank]=shared?.[tank]?.players??slots.map((_,i)=>i===tank?combatResults?.[i]:results?.[i]);
+ }
+ return groups;
+}
+
+// Weight stationary rates by the actual assignment lengths (including the
+// fractional kill second). This excludes both movement and Taunt catch-up.
+function raidReference(plan,assignments,duration,shared,groups,notes){
+ const dps=plan.members.map(()=>0),tps=dps.slice(),missingTanks=new Set();
+ for(const {i,at,end} of assignments){
+  if(!shared[i])missingTanks.add(i);
+  const weight=(end-at)/duration;
+  groups[i].forEach((run,slot)=>{
+   if(!Number.isFinite(run?.dps)||!Number.isFinite(run?.tps))
+    throw Error('Incomplete individual WoWSims results for this preview. Resim the raid.');
+   dps[slot]+=weight*run.dps;
+   tps[slot]+=weight*run.tps;
+  });
+ }
+ if(missingTanks.size){
+  const names=[...missingTanks].map(i=>plan.members[i].name).join(', ');
+  notes.push('Preview uses individual results for tank windows with '+names+'. Resim for shared raid results.');
+ }
+ return {dps,tps,total:sum(dps),missingTanks:[...missingTanks]};
+}
+
 // The presets and the final clock share the same damage integration. Cache
 // uptime by time, never by a candidate handoff or the previous kill time.
-function projector(plan,windows,profiles,results,combatResults){
+function projector(plan,windows,profiles,groups){
  const {c,raid}=plan,frames=[];
  const zero=()=>profiles.map(()=>0);
  return (taunts,detail=false)=>{
@@ -91,7 +136,8 @@ function projector(plan,windows,profiles,results,combatResults){
     const role=i===tank,canExecute=!role&&burn&&profiles[i].canExecute;
     const player=f.players[i];
     const scale=role?player.tank:canExecute?player.burn:player.base;
-    const output=scale*(role?profiles[i].tankSim:profiles[i].sim);
+    const run=groups[tank][i];
+    const output=scale*(run?.dps??(role?profiles[i].tankSim:profiles[i].sim));
     step[i]=output*player.movement;
     if(!detail)continue;
     if(canExecute){
@@ -102,7 +148,6 @@ function projector(plan,windows,profiles,results,combatResults){
     }
     state[i]=f.out?3:role?5:canExecute?6:f.state;
     loss[i]=output-step[i];
-    const run=role?combatResults?.[i]:results?.[i];
     if(!run){
      missing.add(i);
      if(role)missingTanks.add(i);
@@ -233,12 +278,14 @@ function calls(plan,raw,assignments){
 export function combatForecast(plan,results=[],combatResults={}){
  const windows=raidWindows(plan.raid),profiles=benchmarks(plan,results,combatResults);
  const notes=plan.note?[plan.note]:[];
- const project=projector(plan,windows,profiles,results,combatResults);
+ const groups=attackGroups(plan,results,combatResults);
+ const project=projector(plan,windows,profiles,groups);
  const plannedTaunts=planned(plan.combat??{},windows,plan.raid.secure,project,notes);
  const projection=project(plannedTaunts,true),{raw}=projection;
  const duration=raw.fit.duration,active=plannedTaunts.filter(a=>a.at<duration);
  const starts=active[0]?.at===0?active:[{i:0,at:0},...active];
  const assignments=starts.map(({i,at},j)=>({i,at,end:starts[j+1]?.at??duration}));
+ if(results?.raidByTank)projection.raidReference=raidReference(plan,assignments,duration,results.raidByTank,groups,notes);
  const swap=assignments.find(a=>a.i===3)?.at??null;
  const ot=assignments.find(a=>a.i===1);
  const storm=ot&&windows.find(w=>w.at<=ot.end&&ot.end<=w.end);

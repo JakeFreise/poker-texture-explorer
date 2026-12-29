@@ -1,10 +1,10 @@
 import {doseRows,applySequence} from './studio-potions.js?v=32';
 import {buildInput} from './studio-events.js?v=32';
-import {studioJobs,studioPlan} from './studio-model.js?v=32';
+import {studioJobs,studioPlan} from './studio-model.js?v=35';
 import {items,emptyPicks,loadout,packOnly} from './studio-consumes.js?v=32';
 import {priceFor} from './studio-prices.js?v=24';
 import {runeIDs,recoveryInfo} from './studio-runes.js?v=22';
-import {measureKey} from './consume-values.js?v=32';
+import {measureKey} from './consume-values.js?v=35';
 
 // Supplies can change the mana source, never the healing schedule. The
 // no-rune comparison keeps the same Healthstones and tubers in place.

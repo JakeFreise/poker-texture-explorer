@@ -1,6 +1,6 @@
 // Identify the actual WoWSims inputs, independently of the picker, price,
 // inventory display names, and roster revision that produced the job.
-import {createRunner} from './studio-runner.js?v=32';
+import {createRunner} from './studio-runner.js?v=35';
 import {profiles} from './profiles.js?v=1';
 export function measureKey({slot,duty,gear,samples,s,combat,talentsString}){
  const {buffs,partyBuffs,raidBuffs,debuffs,consumes,timing,ids}=s;

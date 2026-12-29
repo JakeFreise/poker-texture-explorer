@@ -1,4 +1,4 @@
-import {studioPlan,studioForecast,studioJobs} from './studio-model.js?v=32';
+import {studioPlan,studioForecast,studioJobs} from './studio-model.js?v=35';
 import {mapEvents,buildInput} from './studio-events.js?v=32';
 import {createSafety} from './sequence-safety.js?v=32';
 
